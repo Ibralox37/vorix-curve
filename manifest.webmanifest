@@ -1,0 +1,17 @@
+{
+  "name": "VORIX CURVE",
+  "short_name": "Vorix Curve",
+  "description": "Freistoß-Spiel: Zirkel den Ball mit Effet um die Mauer ins Tor.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#03070d",
+  "theme_color": "#03070d",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
