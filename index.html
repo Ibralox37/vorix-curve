@@ -87,6 +87,8 @@ h2 { font-family: Orbitron, sans-serif; font-weight: 800; font-size: 24px; margi
 #ansage.zeigen { animation: rein 1.9s ease forwards; }
 @keyframes rein { 0% { opacity: 0; transform: scale(1.25); } 12% { opacity: 1; transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: scale(.96); } }
 #hinweis { position: fixed; left: 50%; bottom: max(70px, calc(env(safe-area-inset-bottom) + 60px)); transform: translateX(-50%); z-index: 4; background: rgba(5,12,24,.78); border: 1px solid rgba(0,170,255,.35); padding: 9px 16px; border-radius: 999px; font-weight: 700; font-size: 16px; white-space: nowrap; pointer-events: none; transition: opacity .3s; }
+/* Handy quer: unten ist kein Platz, dort würde der Hinweis den Ball verdecken. Also oben unter die Anzeige. */
+@media (max-height: 480px) { #hinweis { bottom: auto; top: max(58px, calc(env(safe-area-inset-top) + 48px)); font-size: 14px; padding: 7px 14px; } }
 .ball-gitter { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0 4px; }
 .ball-wahl { border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); border-radius: 14px; padding: 12px 4px 8px; color: #fff; }
 .ball-wahl.an { border-color: var(--blau); box-shadow: 0 0 0 2px rgba(0,170,255,.35) inset; }
@@ -1321,6 +1323,17 @@ function selbsttest() {
       if (!b || !l || !r || b.x < 0 || b.x > BW || b.y > BH || l.x < 0 || r.x > BW) aussen++;
     }
     ok('Ball und Tor sind immer im Bild', aussen === 0, aussen + ' von 15 nicht');
+    // Der Hinweis „Wisch vom Ball …“ darf den Ball nicht verdecken (Handy hoch und quer, seit 30.12.2026)
+    {
+      const h = document.getElementById('hinweis'), vorherKlasse = h.className, vorherText = h.textContent;
+      h.textContent = 'Wisch vom Ball dahin, wo er hin soll ⚽'; h.classList.remove('versteckt');
+      const r = h.getBoundingClientRect();
+      neueSituation({ D: 19, x0: 0, mauer: 3, sprung: 0, reaktion: 9, tempo: 0, fehler: 0, zielscheibe: false });
+      const pb = proj(ball.x, ball.y, ball.z), m = 14;
+      const deckt = !pb || (pb.x > r.left - m && pb.x < r.right + m && pb.y > r.top - m && pb.y < r.bottom + m);
+      h.className = vorherKlasse; h.textContent = vorherText;
+      ok('Hinweis verdeckt den Ball nicht', !deckt, pb ? 'Ball bei ' + Math.round(pb.x) + '/' + Math.round(pb.y) + ', Hinweis ' + Math.round(r.top) + '–' + Math.round(r.bottom) + ' bei ' + innerWidth + '×' + innerHeight : 'Ball nicht im Bild');
+    }
     // Tages-Freistoß: gleiches Datum = gleiche Lagen, anderes Datum = andere Lagen, jede Lage schaffbar und im Bild
     {
       const a = JSON.stringify(tagSituationen('2027-01-05')), b = JSON.stringify(tagSituationen('2027-01-05')), c = JSON.stringify(tagSituationen('2027-01-06'));
