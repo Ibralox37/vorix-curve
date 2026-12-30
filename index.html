@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<!-- ==========================================================
+     VORIX CURVE – Freistoß-Spiel
+     © 2026 Ibralox37 / VORIX – WE CREATE GAMES
+     Gebaut am 30.12.2026 (Ibos Auftrag: „mach ein neues Spiel, ultra cool“).
+     Wischen = schießen, Bogen wischen = Effet. Alles läuft im Browser,
+     nichts geht an einen Server. Speicher im Browser: vorixCurve.
+     Prüfen: index.html?selbsttest  (Ergebnis im Fenstertitel)
+========================================================== -->
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'none'; manifest-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>VORIX CURVE – Freistoß-Spiel mit Effet</title>
+<meta name="description" content="VORIX CURVE: Zirkle Freistöße mit Effet um die Mauer und am Torwart vorbei ins Tor. Wischen zum Schießen, Bogen wischen für Kurve. Kostenlos im Browser, ohne Anmeldung.">
+<link rel="canonical" href="https://ibralox37.github.io/vorix-curve/">
+<meta property="og:title" content="VORIX CURVE – Freistoß-Spiel">
+<meta property="og:description" content="Wisch den Ball mit Effet um die Mauer ins Tor. Ein Spiel von VORIX.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ibralox37.github.io/vorix-curve/">
+<meta property="og:image" content="https://ibralox37.github.io/vorix-curve/vorschau.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="theme-color" content="#03070d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vorix Curve">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"VORIX CURVE","url":"https://ibralox37.github.io/vorix-curve/","applicationCategory":"GameApplication","operatingSystem":"Alle (Browser)","inLanguage":"de","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"author":{"@type":"Organization","name":"VORIX"}}
+</script>
+<style>
+@font-face { font-family: "Orbitron"; font-style: normal; font-weight: 400 900; font-display: swap; src: url(schrift/orbitron.woff2) format("woff2"); }
+@font-face { font-family: "Rajdhani"; font-style: normal; font-weight: 500; font-display: swap; src: url(schrift/rajdhani-500.woff2) format("woff2"); }
+@font-face { font-family: "Rajdhani"; font-style: normal; font-weight: 600; font-display: swap; src: url(schrift/rajdhani-600.woff2) format("woff2"); }
+@font-face { font-family: "Rajdhani"; font-style: normal; font-weight: 700; font-display: swap; src: url(schrift/rajdhani-700.woff2) format("woff2"); }
+:root { --blau: #00aaff; --blau-tief: #0a5cff; --hell: #8fdcff; --dunkel: #03070d; --karte: rgba(8,16,30,.78); --gruen: #2bff88; --rot: #ff4d5e; }
+* { box-sizing: border-box; }
+html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--dunkel); color: #fff; font-family: Rajdhani, system-ui, sans-serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+canvas { position: fixed; inset: 0; display: block; touch-action: none; }
+.versteckt { display: none !important; }
+button { font: inherit; touch-action: manipulation; cursor: pointer; }
+.schirm { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); z-index: 5; }
+.karte { width: min(420px, 100%); max-height: 100%; overflow-y: auto; background: var(--karte); border: 1px solid rgba(0,170,255,.28); border-radius: 22px; padding: 26px 22px 20px; text-align: center; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 20px 60px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.06); }
+.marke { font-family: Orbitron, sans-serif; font-weight: 900; letter-spacing: .38em; font-size: 15px; color: var(--hell); margin-left: .38em; }
+h1 { font-family: Orbitron, sans-serif; font-weight: 900; font-size: clamp(46px, 15vw, 64px); margin: 2px 0 0; letter-spacing: .04em; line-height: 1; background: linear-gradient(180deg, #fff 0%, #bfeaff 45%, var(--blau) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 18px rgba(0,170,255,.55)); }
+h2 { font-family: Orbitron, sans-serif; font-weight: 800; font-size: 24px; margin: 0 0 6px; letter-spacing: .05em; }
+.unter { margin: 8px 0 18px; font-size: 18px; font-weight: 600; color: #b9cbe0; letter-spacing: .06em; }
+.zahlen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 18px; }
+.zahlen div { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); border-radius: 12px; padding: 9px 4px 7px; }
+/* Zahlen in Rajdhani: Die Null von Orbitron hat einen Schrägstrich und sieht klein wie ein Symbol aus */
+.zahlen b { display: block; font-family: Rajdhani, sans-serif; font-weight: 700; font-size: 22px; line-height: 1.1; color: #fff; }
+.zahlen span { font-size: 13px; color: #9fb3cc; font-weight: 600; }
+.btn { display: block; width: 100%; border: 1px solid rgba(0,170,255,.35); background: rgba(0,170,255,.08); color: #fff; font-family: Orbitron, sans-serif; font-weight: 700; font-size: 15px; letter-spacing: .06em; padding: 14px 10px; border-radius: 14px; margin: 9px 0 0; transition: transform .12s, background .2s; }
+.btn:active { transform: scale(.97); }
+.btn.haupt { background: linear-gradient(135deg, var(--blau-tief), var(--blau)); border: 0; font-size: 18px; padding: 17px 10px; box-shadow: 0 8px 28px rgba(0,140,255,.45); }
+.btn.klein { font-size: 13px; padding: 10px; }
+.reihe { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.reihe .btn { margin-top: 9px; }
+.mehr-vorix { display: inline-block; margin-top: 16px; color: var(--hell); font-weight: 700; font-size: 16px; text-decoration: none; border-bottom: 1px solid rgba(143,220,255,.35); padding-bottom: 1px; }
+.text { text-align: left; font-size: 17px; line-height: 1.45; color: #d6e2f0; font-weight: 500; }
+.text b { color: #fff; }
+.text li { margin: 0 0 7px; }
+#hud { position: fixed; left: 0; right: 0; top: 0; z-index: 3; display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; padding: max(10px, env(safe-area-inset-top)) 14px 0; pointer-events: none; text-shadow: 0 2px 8px rgba(0,0,0,.7); }
+#hud .links { display: flex; flex-direction: column; font-family: Orbitron, sans-serif; }
+#h-level { font-weight: 800; font-size: 14px; letter-spacing: .08em; color: var(--hell); }
+#h-info { font-family: Rajdhani, sans-serif; font-weight: 700; font-size: 15px; color: #c9d6e6; }
+#h-punkte { font-family: Rajdhani, sans-serif; font-weight: 700; font-size: 36px; line-height: 1; letter-spacing: .02em; }
+#hud .rechts { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+#h-schuesse { display: flex; gap: 5px; }
+#h-schuesse i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid rgba(255,255,255,.55); display: block; }
+#h-schuesse i.tor { background: var(--gruen); border-color: var(--gruen); box-shadow: 0 0 8px var(--gruen); }
+#h-schuesse i.weg { background: var(--rot); border-color: var(--rot); }
+#h-schuesse i.jetzt { border-color: var(--blau); box-shadow: 0 0 8px var(--blau); }
+#h-serie { font-family: Orbitron, sans-serif; font-weight: 800; font-size: 13px; color: #ffd34d; min-height: 16px; }
+#b-pause { position: fixed; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 4; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,.18); background: rgba(5,12,24,.55); color: #fff; font-size: 18px; }
+#ansage { position: fixed; left: 0; right: 0; top: 30%; z-index: 4; text-align: center; pointer-events: none; }
+#ansage .gross { font-family: Orbitron, sans-serif; font-weight: 900; font-size: clamp(34px, 11vw, 52px); letter-spacing: .05em; text-shadow: 0 0 24px rgba(0,170,255,.8); }
+#ansage .klein { font-size: 19px; font-weight: 700; color: #cfe0f2; margin-top: 4px; text-shadow: 0 2px 8px #000; }
+#ansage.zeigen { animation: rein 1.9s ease forwards; }
+@keyframes rein { 0% { opacity: 0; transform: scale(1.25); } 12% { opacity: 1; transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: scale(.96); } }
+#hinweis { position: fixed; left: 50%; bottom: max(70px, calc(env(safe-area-inset-bottom) + 60px)); transform: translateX(-50%); z-index: 4; background: rgba(5,12,24,.78); border: 1px solid rgba(0,170,255,.35); padding: 9px 16px; border-radius: 999px; font-weight: 700; font-size: 16px; white-space: nowrap; pointer-events: none; transition: opacity .3s; }
+.ball-gitter { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0 4px; }
+.ball-wahl { border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); border-radius: 14px; padding: 12px 4px 8px; color: #fff; }
+.ball-wahl.an { border-color: var(--blau); box-shadow: 0 0 0 2px rgba(0,170,255,.35) inset; }
+.ball-wahl.zu { opacity: .45; }
+.ball-wahl i { display: block; width: 44px; height: 44px; border-radius: 50%; margin: 0 auto 7px; }
+.ball-wahl b { display: block; font-size: 14px; }
+.ball-wahl span { font-size: 12px; color: #9fb3cc; font-weight: 600; }
+.neu { color: #ffd34d; font-family: Orbitron, sans-serif; font-weight: 800; font-size: 14px; letter-spacing: .08em; min-height: 18px; }
+.gross-zahl { font-family: Rajdhani, sans-serif; font-weight: 700; font-size: 58px; line-height: 1; margin: 4px 0 2px; text-shadow: 0 0 20px rgba(0,170,255,.6); }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud" class="versteckt">
+  <div class="links"><span id="h-level">LEVEL 1</span><span id="h-info">20 m</span></div>
+  <div id="h-punkte">0</div>
+  <div class="rechts"><div id="h-schuesse"></div><span id="h-serie"></span></div>
+</div>
+<button id="b-pause" class="versteckt" aria-label="Pause">⏸</button>
+<div id="ansage" class="versteckt"><div class="gross" id="a-gross"></div><div class="klein" id="a-klein"></div></div>
+<div id="hinweis" class="versteckt"></div>
+
+<div id="start" class="schirm">
+  <div class="karte">
+    <div class="marke">VORIX</div>
+    <h1>CURVE</h1>
+    <p class="unter">Werde zur Freistoß-Legende</p>
+    <div class="zahlen">
+      <div><b id="z-best">0</b><span>Bestwert</span></div>
+      <div><b id="z-level">–</b><span>Bestes Level</span></div>
+      <div><b id="z-quote">–</b><span>Trefferquote</span></div>
+    </div>
+    <button id="b-los" class="btn haupt">▶ SPIELEN</button>
+    <div class="reihe">
+      <button id="b-baelle" class="btn">⚽ BÄLLE</button>
+      <button id="b-hilfe" class="btn">❔ SO GEHT'S</button>
+    </div>
+    <button id="b-ton" class="btn klein">🔊 TON AN</button>
+    <a class="mehr-vorix" href="https://ibralox37.github.io/" target="_blank" rel="noopener">🎮 Mehr VORIX-Spiele ↗</a>
+  </div>
+</div>
+
+<div id="hilfe" class="schirm versteckt">
+  <div class="karte">
+    <h2>SO GEHT'S</h2>
+    <ul class="text">
+      <li><b>Wisch nach oben</b> Richtung Tor, um zu schießen.</li>
+      <li><b>Schnell wischen</b> = harter Schuss. <b>Lang wischen</b> = hoher Schuss.</li>
+      <li><b>Wisch einen Bogen</b>, dann bekommt der Ball Effet und fliegt eine Kurve. Bogen nach rechts = der Ball dreht am Ende nach links.</li>
+      <li>Die <b>Mauer</b> springt manchmal hoch. Der <b>Torwart</b> hechtet, so gut er kann.</li>
+      <li>Pro Level hast du <b>5 Schüsse</b>. Mit <b>3 Toren</b> kommst du weiter. Nach Level 10 geht es endlos weiter.</li>
+      <li><b>Extra-Punkte:</b> Winkel, Kurve, Hammer, Pfosten rein, Zielscheibe. Tore hintereinander geben ×1,5, ×2 und ×3.</li>
+    </ul>
+    <button class="btn haupt" data-zurueck>VERSTANDEN</button>
+  </div>
+</div>
+
+<div id="baelle" class="schirm versteckt">
+  <div class="karte">
+    <h2>BÄLLE</h2>
+    <div class="text" style="text-align:center;font-size:15px">Neue Bälle schaltest du mit deinem Bestwert frei.</div>
+    <div class="ball-gitter" id="ball-gitter"></div>
+    <button class="btn haupt" data-zurueck>FERTIG</button>
+  </div>
+</div>
+
+<div id="pause" class="schirm versteckt">
+  <div class="karte">
+    <h2>PAUSE</h2>
+    <button id="b-weiter" class="btn haupt">▶ WEITER</button>
+    <button id="b-aufhoeren" class="btn">SPIEL BEENDEN</button>
+  </div>
+</div>
+
+<div id="ende" class="schirm versteckt">
+  <div class="karte">
+    <h2 id="e-titel">SPIEL VORBEI</h2>
+    <div class="neu" id="e-neu"></div>
+    <div class="gross-zahl" id="e-punkte">0</div>
+    <div class="zahlen">
+      <div><b id="e-level">1</b><span>Level</span></div>
+      <div><b id="e-tore">0</b><span>Tore</span></div>
+      <div><b id="e-best">0</b><span>Bestwert</span></div>
+    </div>
+    <div class="text" id="e-frei" style="text-align:center;font-size:16px"></div>
+    <button id="b-nochmal" class="btn haupt">↻ NOCHMAL</button>
+    <button id="b-menue" class="btn">STARTSEITE</button>
+    <a class="mehr-vorix" href="https://ibralox37.github.io/" target="_blank" rel="noopener">🎮 Mehr VORIX-Spiele ↗</a>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* =====================================================================
+   Grundlagen
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const zufall = (a, b) => a + Math.random() * (b - a);
+const GRAD = Math.PI / 180;
+
+// Maße in Metern. x = seitlich (rechts +), y = Höhe, z = Richtung Tor. Torlinie bei z = 0.
+const TOR_B = 7.32, TOR_H = 2.44, PFOSTEN = TOR_B / 2, BALL_R = 0.11, NETZ_T = 1.8;
+const KD = 0.013;   // Luftwiderstand
+const KM = 0.011;   // Effet (Magnus-Kraft)
+const G = 9.81;
+const WART_Z = -0.5; // der Torwart steht knapp vor der Linie
+const SCHUESSE = 5, NOETIG = 3;
+const SCHRITT = 1 / 240;
+
+const SPEICHER = 'vorixCurve';
+const STANDARD = { best: 0, bestLevel: 0, skin: 'klassik', ton: true, schuesse: 0, tore: 0, winkel: 0, spiele: 0 };
+let daten = laden();
+function laden() {
+  try { return Object.assign({}, STANDARD, JSON.parse(localStorage.getItem(SPEICHER)) || {}); }
+  catch (e) { return Object.assign({}, STANDARD); }
+}
+function sichern() { try { localStorage.setItem(SPEICHER, JSON.stringify(daten)); } catch (e) { /* Speicher voll oder gesperrt */ } }
+
+const SKINS = [
+  { id: 'klassik', name: 'Klassik', ab: 0, a: '#ffffff', b: '#c9d3df', fleck: '#18202c', spur: '255,255,255', glow: null },
+  { id: 'neon', name: 'VORIX Neon', ab: 1000, a: '#d9f5ff', b: '#00aaff', fleck: '#032a44', spur: '0,170,255', glow: '#00aaff' },
+  { id: 'gold', name: 'Gold', ab: 2500, a: '#fff6cc', b: '#e3a514', fleck: '#6b4700', spur: '255,200,60', glow: '#ffc933' },
+  { id: 'feuer', name: 'Feuer', ab: 5000, a: '#fff1c2', b: '#ff5a1f', fleck: '#5a1300', spur: '255,110,30', glow: '#ff6a00', funken: '255,150,40' },
+  { id: 'eis', name: 'Eis', ab: 8000, a: '#ffffff', b: '#8fe9ff', fleck: '#1b5c72', spur: '170,240,255', glow: '#9ff0ff' },
+  { id: 'galaxie', name: 'Galaxie', ab: 12000, a: '#eadbff', b: '#7b3cff', fleck: '#1a0640', spur: '170,110,255', glow: '#a56bff', funken: '200,160,255' },
+];
+const skin = () => SKINS.find(s => s.id === daten.skin && daten.best >= s.ab) || SKINS[0];
+
+/* =====================================================================
+   Töne (selbst erzeugt, keine Dateien)
+   ===================================================================== */
+const TON = (() => {
+  let ac = null;
+  function kontext() {
+    if (!daten.ton || S.test) return null;
+    try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { return null; }
+    return ac;
+  }
+  function rauschen(dauer, frequenz, q, laut, start, typ) {
+    const a = kontext(); if (!a) return;
+    const n = Math.floor(a.sampleRate * dauer), buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const q1 = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), t = a.currentTime + (start || 0);
+    q1.buffer = buf; f.type = typ || 'bandpass'; f.frequency.value = frequenz; f.Q.value = q;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(laut, t + Math.min(0.08, dauer * 0.25)); g.gain.exponentialRampToValueAtTime(0.0001, t + dauer);
+    q1.connect(f); f.connect(g); g.connect(a.destination); q1.start(t); q1.stop(t + dauer + 0.05);
+  }
+  function ton(freq, dauer, typ, laut, start, zu) {
+    const a = kontext(); if (!a) return;
+    const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + (start || 0);
+    o.type = typ; o.frequency.setValueAtTime(freq, t); if (zu) o.frequency.exponentialRampToValueAtTime(zu, t + dauer);
+    g.gain.setValueAtTime(laut, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dauer);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dauer + 0.02);
+  }
+  return {
+    an: () => kontext(),
+    schuss: v => { ton(140, 0.14, 'sine', 0.55, 0, 45); rauschen(0.07, 1600 + v * 30, 0.9, 0.22); },
+    netz: () => rauschen(0.5, 2600, 0.5, 0.2),
+    jubel: () => { rauschen(2.8, 850, 0.35, 0.26, 0.05); rauschen(2.3, 2100, 0.5, 0.1, 0.15); ton(523, 0.18, 'triangle', 0.08, 0.1); ton(784, 0.3, 'triangle', 0.08, 0.25); },
+    ooh: () => rauschen(1.3, 480, 0.7, 0.17),
+    pfosten: () => { ton(920, 0.7, 'triangle', 0.22); ton(1380, 0.45, 'sine', 0.1); },
+    mauer: () => { ton(95, 0.16, 'sine', 0.4, 0, 55); rauschen(0.1, 700, 1, 0.12); },
+    gehalten: () => { ton(170, 0.12, 'sine', 0.4); rauschen(1.0, 620, 0.6, 0.14, 0.05); },
+    pfiff: () => { ton(2900, 0.12, 'square', 0.05); ton(2900, 0.32, 'square', 0.05, 0.17); },
+    klick: () => ton(620, 0.05, 'sine', 0.07),
+    level: () => [523, 659, 784, 1047].forEach((f, i) => ton(f, 0.22, 'triangle', 0.09, i * 0.1)),
+  };
+})();
+
+/* =====================================================================
+   Spielzustand
+   ===================================================================== */
+const S = { zustand: 'start', demo: true, test: false, level: 1, punkte: 0, schuss: 0, toreLevel: 0, ergebnisse: [], serie: 0, toreGesamt: 0, schuesseGesamt: 0 };
+let sit, start, ball, mauer, wart, ziel, flug, cam;
+let spur = [], partikel = [], texte = [], blitze = [], wisch = null, wischRest = null;
+let netz = { x: 0, y: 1, a: 0 }, jubel = 0, zeit = 0, zeitlupe = 1, akku = 0, demoUhr = 1.2, nachUhr = 0;
+
+const cv = $('c'), ctx = cv.getContext('2d');
+let BW = 0, BH = 0, DPR = 1;
+
+function levelDaten(n) {
+  const endlos = n > 10;
+  const D = endlos ? zufall(19, 30) : clamp(17.5 + n * 1.15 + zufall(-1, 1), 18, 30);
+  const seite = endlos ? 9 : Math.min(9, (n - 1) * 1.05);
+  return {
+    D, x0: zufall(-1, 1) * seite,
+    mauer: Math.min(5, 3 + Math.floor((n - 1) / 3)),
+    sprung: Math.min(0.75, 0.12 + n * 0.06),
+    // Durchgerechnet am 30.12.2026: Ein perfekter Schuss in den Winkel geht in Level 1 fast immer rein,
+    // in Level 13 noch etwa 2 von 3. Schüsse in die Mitte hält er ab Level 10 meistens.
+    reaktion: Math.max(0.18, 0.44 - n * 0.02),
+    tempo: Math.min(5.6, 2.2 + n * 0.3),
+    fehler: Math.max(0.22, 1.2 - n * 0.08),
+    zielscheibe: endlos ? Math.random() < 0.5 : n % 2 === 0,
+  };
+}
+
+function mauerBauen(n, springt) {
+  const zw = start.z + 9.15;
+  const zentral = Math.abs(start.x) < 1.8;
+  const naher = zentral ? 0 : Math.sign(start.x) * PFOSTEN;     // naher Pfosten
+  const linieX = start.x + (naher - start.x) * (9.15 / -start.z);
+  const breite = 0.56, spieler = [];
+  if (zentral) for (let i = 0; i < n; i++) spieler.push(linieX + (i - (n - 1) / 2) * breite);
+  else { const zurMitte = -Math.sign(start.x); for (let i = 0; i < n; i++) spieler.push(linieX - zurMitte * breite * 0.5 + zurMitte * i * breite); }
+  return { z: zw, spieler: spieler.map(x => ({ x, h: zufall(1.76, 1.88), sprung: 0, farbe: Math.random() })), springt, t: 0 };
+}
+
+function neueSituation(fest) {
+  sit = fest || levelDaten(S.level);
+  if (S.demo && !fest) { sit.x0 = zufall(-7, 7); sit.D = zufall(19, 25); sit.reaktion = 0.5; sit.tempo = 2.6; sit.fehler = 1.2; }
+  start = { x: sit.x0, z: -sit.D };
+  ball = { x: start.x, y: BALL_R, z: start.z, vx: 0, vy: 0, vz: 0, spin: 0, dreh: 0 };
+  mauer = mauerBauen(sit.mauer, Math.random() < sit.sprung);
+  wart = { x: clamp(start.x * 0.13, -1, 1), y: 0.95, a: 0, plan: null, aktiv: false, t: 0, startX: 0 };
+  ziel = sit.zielscheibe ? { x: (Math.random() < 0.5 ? -1 : 1) * 2.85, y: 1.85, r: 0.5 } : null;
+  flug = null; spur = []; akku = 0;
+  kameraStart();
+}
+
+/* =====================================================================
+   Kamera und Projektion
+   ===================================================================== */
+function brennweite() { return Math.min(BW * 1.6, BH * 1.0); }
+function horizont() { return BH * (BH > BW ? 0.36 : 0.40); }
+// Die Kamera steht hinter dem Ball und schaut zur Tormitte (auch wenn der Ball weit außen liegt).
+const KAM_ABSTAND = 5.2, NAH = 0.3;
+function kameraStart() {
+  const dx = -start.x, dz = -start.z, l = Math.hypot(dx, dz);
+  cam = Object.assign(cam || {}, { fx: dx / l, fz: dz / l, y: 1.6, f: brennweite(), hy: horizont(), sx: 0, sy: 0, d: 0, l: 0, wackeln: cam ? cam.wackeln : 0 });
+  cam.dMax = Math.max(0, (-6.5 - (start.z - cam.fz * KAM_ABSTAND)) / cam.fz);
+  kameraSetzen();
+}
+function kameraSetzen() {
+  // fx/fz = Blickrichtung, rechts = (fz, -fx)
+  cam.x = start.x - cam.fx * KAM_ABSTAND + cam.fx * cam.d + cam.fz * cam.l;
+  cam.z = start.z - cam.fz * KAM_ABSTAND + cam.fz * cam.d - cam.fx * cam.l;
+}
+// Welt -> Kamera: q.x nach rechts, q.y nach oben, q.z = Tiefe
+function kam(x, y, z) { const dx = x - cam.x, dz = z - cam.z; return { x: dx * cam.fz - dz * cam.fx, y: y - cam.y, z: dx * cam.fx + dz * cam.fz }; }
+function projK(q) { const s = cam.f / q.z; return { x: BW / 2 + q.x * s + cam.sx, y: cam.hy - q.y * s + cam.sy, s }; }
+function proj(x, y, z) { const q = kam(x, y, z); return q.z < 0.25 ? null : projK(q); }
+function tiefe(x, y, z) { return kam(x, y, z).z; }
+// Fläche zeichnen, vorne an der Kamera abgeschnitten
+function flaeche(pkte, farbe) {
+  const k = pkte.map(p => kam(p[0], p[1], p[2])), aus = [];
+  for (let i = 0; i < k.length; i++) {
+    const a = k[i], b = k[(i + 1) % k.length], ai = a.z >= NAH, bi = b.z >= NAH;
+    if (ai) aus.push(a);
+    if (ai !== bi) { const t = (NAH - a.z) / (b.z - a.z); aus.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: NAH }); }
+  }
+  if (aus.length < 3) return null;
+  const s = aus.map(projK);
+  ctx.fillStyle = farbe; ctx.beginPath(); ctx.moveTo(s[0].x, s[0].y); for (const p of s) ctx.lineTo(p.x, p.y); ctx.closePath(); ctx.fill();
+  return s;
+}
+function groesse() {
+  DPR = Math.min(2, window.devicePixelRatio || 1); BW = window.innerWidth; BH = window.innerHeight;
+  cv.width = Math.round(BW * DPR); cv.height = Math.round(BH * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (cam) { cam.f = brennweite(); cam.hy = horizont(); }
+}
+
+/* =====================================================================
+   Physik
+   ===================================================================== */
+function physik(b, dt) {
+  const v = Math.hypot(b.vx, b.vy, b.vz);
+  const ax = -KD * v * b.vx + KM * b.spin * v * b.vz;
+  const az = -KD * v * b.vz - KM * b.spin * v * b.vx;
+  const ay = -G - KD * v * b.vy;
+  b.vx += ax * dt; b.vy += ay * dt; b.vz += az * dt;
+  b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
+  b.spin *= 1 - 0.08 * dt;
+  if (b.y < BALL_R) {
+    b.y = BALL_R;
+    if (b.vy < -1.2) { b.vy = -b.vy * 0.5; b.vx *= 0.86; b.vz *= 0.86; b.spin *= 0.5; }
+    else b.vy = 0;
+  }
+  if (b.y <= BALL_R + 1e-6 && b.vy === 0) { const f = Math.max(0, 1 - 1.4 * dt); b.vx *= f; b.vz *= f; }
+}
+function schussVektor(b, v0, yaw, pitch, spin) {
+  const cp = Math.cos(pitch);
+  b.vx = v0 * cp * Math.sin(yaw); b.vz = v0 * cp * Math.cos(yaw); b.vy = v0 * Math.sin(pitch); b.spin = spin;
+}
+// Wo kreuzt der Ball die Ebene z = zEbene? (ohne Mauer und Torwart)
+function kreuzung(b0, zEbene) {
+  const b = Object.assign({}, b0);
+  for (let i = 0; i < 2400; i++) {
+    const vz = b.z; physik(b, SCHRITT);
+    if (vz < zEbene && b.z >= zEbene) return { x: b.x, y: b.y, t: (i + 1) * SCHRITT };
+    if (b.vz <= 0.2) break;
+  }
+  return null;
+}
+function pfostenTest(b) {
+  const R = BALL_R + 0.06;
+  for (const px of [-PFOSTEN, PFOSTEN]) {
+    const dx = b.x - px, dz = b.z, d = Math.hypot(dx, dz);
+    if (d < R && d > 1e-6 && b.y < TOR_H + 0.06) {
+      const nx = dx / d, nz = dz / d, vn = b.vx * nx + b.vz * nz;
+      if (vn < 0) { b.vx -= 1.65 * vn * nx; b.vz -= 1.65 * vn * nz; b.x = px + nx * R; b.z = nz * R; return 'pfosten'; }
+    }
+  }
+  if (Math.abs(b.x) < PFOSTEN) {
+    const dy = b.y - TOR_H, dz = b.z, d = Math.hypot(dy, dz);
+    if (d < R && d > 1e-6) {
+      const ny = dy / d, nz = dz / d, vn = b.vy * ny + b.vz * nz;
+      if (vn < 0) { b.vy -= 1.65 * vn * ny; b.vz -= 1.65 * vn * nz; b.y = TOR_H + ny * R; b.z = nz * R; return 'latte'; }
+    }
+  }
+  return null;
+}
+
+/* =====================================================================
+   Schießen
+   ===================================================================== */
+// Wisch-Bewegung (Bildschirm-Punkte mit Zeit) in Schuss-Werte umrechnen
+function wischZuSchuss(p) {
+  if (!p || p.length < 2) return null;
+  const b = p[p.length - 1];
+  let i0 = 0; while (b.t - p[i0].t > 520 && i0 < p.length - 2) i0++;
+  const a = p[i0], dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy);
+  if (L < 35 || dy > -25) return null;
+  const T = Math.max(50, b.t - a.t);
+  const v0 = clamp(15 + (L / T) * 6.2, 15, 34);
+  // Wisch vom Ball bis etwa zum Tor (ein Viertel des Bildschirms) = gut 15 Grad, also knapp über die Mauer
+  const pitch = clamp(6 + (L / BH) * 38, 5, 28) * GRAD;
+  let abw = 0;
+  for (let i = i0; i < p.length; i++) { const q = p[i], w = (dx * (q.y - a.y) - dy * (q.x - a.x)) / L; if (Math.abs(w) > Math.abs(abw)) abw = w; }
+  let c = abw / L; if (Math.abs(c) < 0.035) c = 0;
+  const spin = clamp(-c * 3.4, -1, 1);
+  // Richtung: Wischen zur Tormitte auf dem Bildschirm = Schuss auf die Tormitte
+  const bs = proj(ball.x, ball.y, ball.z), gm = proj(0, 1, 0), gp = proj(PFOSTEN, 1, 0);
+  if (!bs || !gm || !gp) return null;
+  const thG = Math.atan2(gm.x - bs.x, bs.y - gm.y), thP = Math.atan2(gp.x - bs.x, bs.y - gp.y);
+  const phG = Math.atan2(-ball.x, -ball.z), phP = Math.atan2(PFOSTEN - ball.x, -ball.z);
+  const k = (phP - phG) / ((thP - thG) || 1e-6);
+  let yaw = phG + (Math.atan2(dx, -dy) - thG) * k;
+  yaw -= spin * 2.4 / Math.max(10, -ball.z);   // Effet: Ball startet weiter außen und dreht zurück
+  return { v0, yaw, pitch, spin };
+}
+
+function schiessen(w) {
+  schussVektor(ball, w.v0, w.yaw, w.pitch, w.spin);
+  flug = { t: 0, ergebnis: null, endT: null, v0: w.v0, spin: w.spin, mauer: false, gehalten: false, pfosten: null, tor: false };
+  const vh = kreuzung(ball, WART_Z);
+  wart.plan = vh ? { x: vh.x + zufall(-1, 1) * sit.fehler, y: clamp(vh.y + zufall(-1, 1) * sit.fehler * 0.5, 0.25, 2.4) } : null;
+  wart.t = 0; wart.aktiv = true; wart.startX = wart.x;
+  mauer.t = 0;
+  S.zustand = 'flug';
+  if (!S.demo) { TON.schuss(w.v0); daten.schuesse++; S.schuesseGesamt++; hinweisWeg(); }
+}
+
+/* =====================================================================
+   Flug Schritt für Schritt
+   ===================================================================== */
+function wartSchritt(dt) {
+  if (!wart.aktiv) {
+    const soll = clamp(start.x * 0.13, -1, 1);
+    wart.x += (soll - wart.x) * Math.min(1, dt * 3); wart.y = 0.95 + Math.sin(zeit * 5) * 0.02; wart.a *= 0.9;
+    return;
+  }
+  wart.t += dt;
+  if (!wart.plan || wart.t < sit.reaktion) return;
+  const p = wart.plan, dx = p.x - wart.startX;
+  let zielA = 0;
+  if (Math.abs(dx) > 0.55 || p.y > 1.95) zielA = clamp(Math.atan2(dx, Math.max(0.35, p.y - 0.6)), -1.45, 1.45);
+  wart.a += (zielA - wart.a) * Math.min(1, dt * 9);
+  const ux = Math.sin(wart.a), uy = Math.cos(wart.a);
+  const schritt = sit.tempo * dt;
+  // Weiter als 1,9 m kommt sein Körper nicht zur Seite: Der Winkel bleibt erreichbar.
+  wart.x += clamp(clamp(p.x - ux * 0.95, -1.9, 1.9) - wart.x, -schritt, schritt);
+  wart.y += (clamp(p.y - uy * 0.95, 0.35, 1.3) - wart.y) * Math.min(1, dt * 7);
+}
+function wartTrifft(b) {
+  const ux = Math.sin(wart.a), uy = Math.cos(wart.a);
+  const fx = wart.x - ux * 0.85, fy = wart.y - uy * 0.85, hx = wart.x + ux * 0.95, hy = wart.y + uy * 0.95;
+  const sx = hx - fx, sy = hy - fy, l2 = sx * sx + sy * sy;
+  const t = clamp(((b.x - fx) * sx + (b.y - fy) * sy) / l2, 0, 1);
+  return Math.hypot(b.x - (fx + sx * t), b.y - (fy + sy * t)) < 0.25;
+}
+function mauerSchritt(dt) {
+  mauer.t += dt;
+  for (const s of mauer.spieler) s.sprung = mauer.springt && mauer.t > 0.1 && mauer.t < 0.72 ? 0.46 * Math.sin(Math.PI * (mauer.t - 0.1) / 0.62) : 0;
+}
+
+function flugSchritt(dt) {
+  const vorZ = ball.z;
+  wartSchritt(dt); mauerSchritt(dt);
+  physik(ball, dt); flug.t += dt;
+  ball.dreh += Math.hypot(ball.vx, ball.vz) * dt * 1.2 + flug.spin * dt * 6;
+  // Mauer
+  if (!flug.mauer && vorZ < mauer.z && ball.z >= mauer.z) {
+    for (const s of mauer.spieler) {
+      if (Math.abs(ball.x - s.x) < 0.27 + BALL_R * 0.5 && ball.y - BALL_R < s.h + s.sprung) {
+        flug.mauer = true; ball.z = mauer.z - 0.02;
+        ball.vz = -Math.abs(ball.vz) * 0.25; ball.vx = (ball.x - s.x) * 3 + ball.vx * 0.3; ball.vy = Math.abs(ball.vy) * 0.2 + 1.5; ball.spin = 0;
+        ergebnis('mauer'); break;
+      }
+    }
+  }
+  // Torwart
+  if (!flug.gehalten && !flug.tor && !flug.mauer && ball.vz > 0 && ball.z > WART_Z - 0.25 && ball.z < WART_Z + 0.25 && wartTrifft(ball)) {
+    flug.gehalten = true;
+    ball.vz = -Math.abs(ball.vz) * 0.3; ball.vx = (ball.x - wart.x) * 1.6 + ball.vx * 0.15; ball.vy = Math.abs(ball.vy) * 0.3 + 2.2; ball.spin = 0;
+    ergebnis('gehalten');
+  }
+  // Pfosten und Latte
+  if (Math.abs(ball.z) < 0.3) { const p = pfostenTest(ball); if (p && !flug.pfosten) { flug.pfosten = p; if (!S.test) { TON.pfosten(); if (!S.demo) text(p === 'latte' ? 'LATTE!' : 'PFOSTEN!', '#ffd34d', 0.8); } } }
+  // Vom Pfosten zurück ins Feld = vorbei (nicht „zu schwach“)
+  if (flug.pfosten && !flug.ergebnis && ball.vz < 0 && ball.z < 0) ergebnis('pfostenraus');
+  // Torlinie
+  if (vorZ < 0 && ball.z >= 0 && !flug.ergebnis) {
+    if (Math.abs(ball.x) < PFOSTEN - BALL_R * 0.3 && ball.y < TOR_H - BALL_R * 0.3) tor();
+    else ergebnis(ball.y >= TOR_H - BALL_R * 0.3 ? 'drueber' : 'daneben');
+  }
+  // Im Netz
+  if (flug.tor) {
+    if (ball.z > NETZ_T - BALL_R) { ball.z = NETZ_T - BALL_R; if (ball.vz > 0) { netz = { x: ball.x, y: ball.y, a: clamp(ball.vz * 0.03, 0.12, 0.55) }; if (!S.test) TON.netz(); } ball.vz = -Math.abs(ball.vz) * 0.06; ball.vx *= 0.35; ball.vy *= 0.4; }
+    if (Math.abs(ball.x) > PFOSTEN - BALL_R && ball.z > 0) { ball.x = Math.sign(ball.x) * (PFOSTEN - BALL_R); ball.vx *= -0.2; }
+    if (ball.y > TOR_H - BALL_R && ball.z > 0) { ball.y = TOR_H - BALL_R; ball.vy = -Math.abs(ball.vy) * 0.2; }
+    if (ball.z < 0.05 && ball.vz < 0 && flug.t - flug.endT > 0.05) { ball.z = 0.05; ball.vz = 0; }
+  }
+  // Zu schwach oder vorbei
+  if (!flug.ergebnis) {
+    const v = Math.hypot(ball.vx, ball.vy, ball.vz);
+    if ((v < 0.6 && ball.y <= BALL_R + 0.01) || flug.t > 5 || ball.z < start.z - 4) ergebnis('kurz');
+  }
+  if (!S.test && flug.t % (1 / 60) < dt) { spur.push({ x: ball.x, y: ball.y, z: ball.z }); if (spur.length > 34) spur.shift(); }
+  if (flug.ergebnis && flug.endT === null) flug.endT = flug.t;
+}
+
+function ergebnis(art) {
+  if (flug.ergebnis) return;
+  flug.ergebnis = art;
+  if (S.test || S.demo) return;
+  const t = { mauer: ['MAUER!', '#ff8a5c'], gehalten: ['GEHALTEN!', '#ff8a5c'], drueber: ['DRÜBER', '#ff4d5e'], daneben: ['DANEBEN', '#ff4d5e'], kurz: ['ZU SCHWACH', '#ff4d5e'], pfostenraus: ['KNAPP!', '#ff8a5c'] }[art];
+  if (art === 'gehalten' && Math.random() < 0.4) t[0] = ['WAS FÜR EINE PARADE!', 'GEHALTEN!', 'STARK GEHALTEN!'][(Math.random() * 3) | 0];
+  text(t[0], t[1], 1.1);
+  if (art === 'mauer') TON.mauer(); else if (art === 'gehalten') TON.gehalten(); else TON.ooh();
+  S.serie = 0;
+}
+
+function tor() {
+  flug.tor = true; flug.ergebnis = 'tor';
+  if (S.test) return;
+  jubel = 3.2; cam.wackeln = 1;
+  konfetti();
+  if (S.demo) return;
+  let p = 100; const tags = [];
+  const winkel = Math.abs(ball.x) > 2.55 && ball.y > 1.55;
+  if (winkel) { p += 150; tags.push('WINKEL'); daten.winkel++; }
+  else if (Math.abs(ball.x) > 2.6) { p += 50; tags.push('ECKE'); }
+  if (Math.abs(flug.spin) > 0.45) { p += 60; tags.push('KURVE'); }
+  if (flug.v0 > 28.5) { p += 40; tags.push('HAMMER'); }
+  if (flug.pfosten) { p += 100; tags.push(flug.pfosten === 'latte' ? 'LATTE REIN' : 'PFOSTEN REIN'); }
+  if (ziel && Math.hypot(ball.x - ziel.x, ball.y - ziel.y) < ziel.r) { p += 200; tags.push('ZIELSCHEIBE'); }
+  if (sit.D >= 27) { p += 50; tags.push('DISTANZ'); }
+  S.serie++;
+  const mal = S.serie >= 4 ? 3 : S.serie === 3 ? 2 : S.serie === 2 ? 1.5 : 1;
+  p = Math.round(p * mal);
+  S.punkte += p;
+  daten.tore++; S.toreGesamt++;
+  text('TOR!', '#ffffff', 1.5);
+  tags.forEach((t, i) => text(t, '#8fdcff', 0.75, 0.25 + i * 0.22));
+  text('+' + p + (mal > 1 ? '  ×' + mal : ''), '#ffd34d', 0.9, 0.3 + tags.length * 0.22);
+  TON.jubel();
+  hudZeigen();
+}
+
+function schussEnde() {
+  if (S.demo) { neueSituation(); demoUhr = zufall(0.6, 1.4); S.zustand = 'start'; return; }
+  const gut = flug.ergebnis === 'tor';
+  S.ergebnisse.push(gut); S.schuss++;
+  if (gut) S.toreLevel++;
+  sichern();
+  if (S.toreLevel >= NOETIG) { levelGeschafft(); return; }
+  if (S.schuss - S.toreLevel > SCHUESSE - NOETIG) { spielEnde(); return; }
+  neueSituation(); S.zustand = 'zielen'; hudZeigen();
+}
+
+/* =====================================================================
+   Ablauf: Start, Level, Ende
+   ===================================================================== */
+function spielStarten() {
+  TON.an(); TON.klick();
+  Object.assign(S, { demo: false, level: 1, punkte: 0, serie: 0, toreGesamt: 0, schuesseGesamt: 0 });
+  daten.spiele++; sichern();
+  zeigeSchirm(null);
+  $('hud').classList.remove('versteckt'); $('b-pause').classList.remove('versteckt');
+  levelBeginnen();
+}
+function levelBeginnen() {
+  S.schuss = 0; S.toreLevel = 0; S.ergebnisse = [];
+  neueSituation(); S.zustand = 'zielen';
+  const L = levelDaten(S.level);
+  ansage(S.level > 10 ? 'ENDLOS ' + (S.level - 10) : 'LEVEL ' + S.level, 'Mauer: ' + L.mauer + ' Spieler · ' + NOETIG + ' Tore aus ' + SCHUESSE);
+  TON.pfiff(); hudZeigen();
+  if (daten.schuesse < 3) setTimeout(() => { if (S.zustand === 'zielen') hinweis('Wisch nach oben Richtung Tor ⚽'); }, 1500);
+}
+function levelGeschafft() {
+  S.punkte += 150 * S.level; TON.level();
+  if (S.level > daten.bestLevel) daten.bestLevel = S.level;
+  sichern();
+  ansage('LEVEL GESCHAFFT!', '+' + (150 * S.level) + ' Bonus');
+  // Kein setTimeout: Die Uhr läuft in der Hauptschleife, damit Pause hier nichts kaputt macht.
+  S.zustand = 'pause-kurz'; S.uhr = 1.9;
+  hudZeigen();
+}
+function spielEnde() {
+  S.zustand = 'ende';
+  const neu = S.punkte > daten.best, alterBest = daten.best;
+  if (neu) daten.best = S.punkte;
+  if (S.level - 1 > daten.bestLevel) daten.bestLevel = S.level - 1;
+  sichern();
+  $('e-punkte').textContent = S.punkte.toLocaleString('de-DE');
+  $('e-level').textContent = S.level > 10 ? '10+' + (S.level - 10) : S.level;
+  $('e-tore').textContent = S.toreGesamt + '/' + S.schuesseGesamt;
+  $('e-best').textContent = daten.best.toLocaleString('de-DE');
+  $('e-neu').textContent = neu ? '★ NEUER BESTWERT ★' : '';
+  const frei = SKINS.filter(s => s.ab > alterBest && s.ab <= daten.best).map(s => s.name);
+  $('e-frei').textContent = frei.length ? 'Neuer Ball frei: ' + frei.join(', ') + ' ⚽' : '';
+  $('hud').classList.add('versteckt'); $('b-pause').classList.add('versteckt');
+  setTimeout(() => zeigeSchirm('ende'), 900);
+}
+function zurStartseite() {
+  S.demo = true; S.zustand = 'start';
+  $('hud').classList.add('versteckt'); $('b-pause').classList.add('versteckt'); hinweisWeg();
+  neueSituation(); demoUhr = 1;
+  startZahlen(); zeigeSchirm('start');
+}
+
+/* =====================================================================
+   Vorführung auf der Startseite: der Computer zirkelt selbst
+   ===================================================================== */
+function demoSchuss() {
+  let bester = null;
+  for (let i = 0; i < 60 && !bester; i++) {
+    const w = { v0: zufall(21, 27), yaw: 0, pitch: zufall(12, 19) * GRAD, spin: zufall(0.5, 1) * (Math.random() < 0.5 ? -1 : 1) };
+    const zx = (Math.random() < 0.5 ? -1 : 1) * zufall(2.2, 3.2);
+    w.yaw = Math.atan2(zx - ball.x, -ball.z) - w.spin * 2.4 / -ball.z;
+    const b = Object.assign({}, ball); schussVektor(b, w.v0, w.yaw, w.pitch, w.spin);
+    let ok = true;
+    for (let k = 0; k < 1600; k++) {
+      const vz = b.z; physik(b, SCHRITT);
+      if (vz < mauer.z && b.z >= mauer.z && mauer.spieler.some(s => Math.abs(b.x - s.x) < 0.35 && b.y < s.h + 0.6)) { ok = false; break; }
+      if (vz < 0 && b.z >= 0) { ok = Math.abs(b.x) < PFOSTEN - 0.25 && b.y < TOR_H - 0.2 && b.y > 0.4; break; }
+      if (b.vz < 0.3) { ok = false; break; }
+    }
+    if (ok) bester = w;
+  }
+  schiessen(bester || { v0: 24, yaw: Math.atan2(-ball.x, -ball.z), pitch: 16 * GRAD, spin: 0 });
+}
+
+/* =====================================================================
+   Effekte: Texte, Konfetti, Hinweise
+   ===================================================================== */
+function text(t, farbe, groesse, verz) { texte.push({ t, farbe, g: groesse || 1, alter: -(verz || 0) }); }
+function konfetti() {
+  const m = proj(0, 1.4, 0); if (!m) return;
+  const farben = ['#00aaff', '#8fdcff', '#ffffff', '#0a5cff', '#ffd34d'];
+  for (let i = 0; i < 110; i++) partikel.push({ x: m.x + zufall(-60, 60), y: m.y + zufall(-20, 20), vx: zufall(-260, 260), vy: zufall(-520, -120), leben: zufall(1.2, 2.4), farbe: farben[i % farben.length], gr: zufall(3, 7), dreh: zufall(0, 6) });
+}
+let hinweisUhr = 0;
+function hinweis(t) { const h = $('hinweis'); h.textContent = t; h.classList.remove('versteckt'); h.style.opacity = 1; clearTimeout(hinweisUhr); hinweisUhr = setTimeout(hinweisWeg, 3200); }
+function hinweisWeg() { $('hinweis').classList.add('versteckt'); }
+function ansage(gross, klein) { const a = $('ansage'); $('a-gross').textContent = gross; $('a-klein').textContent = klein || ''; a.classList.remove('versteckt', 'zeigen'); void a.offsetWidth; a.classList.add('zeigen'); }
+function hudZeigen() {
+  $('h-level').textContent = S.level > 10 ? 'ENDLOS ' + (S.level - 10) : 'LEVEL ' + S.level;
+  $('h-info').textContent = Math.round(sit.D) + ' m' + (ziel ? ' · 🎯' : '');
+  $('h-punkte').textContent = S.punkte.toLocaleString('de-DE');
+  let h = '';
+  for (let i = 0; i < SCHUESSE; i++) h += '<i class="' + (i < S.ergebnisse.length ? (S.ergebnisse[i] ? 'tor' : 'weg') : i === S.ergebnisse.length ? 'jetzt' : '') + '"></i>';
+  $('h-schuesse').innerHTML = h;
+  $('h-serie').textContent = S.serie >= 2 ? '🔥 SERIE ' + S.serie : '';
+}
+
+/* =====================================================================
+   Zeichnen
+   ===================================================================== */
+// Zuschauer: fest verteilte Punkte auf der Tribüne
+const TRIBUENE_Z = 22, TRIBUENE_H = 11;
+const fans = [];
+(function () {
+  const farben = ['#00aaff', '#0a5cff', '#ffffff', '#1c2b46', '#d6283a', '#ffcc33', '#2a3b58', '#8fdcff'];
+  for (let r = 0; r < 21; r++) for (let x = -95; x < 95; x += 1.05) if (Math.random() < 0.86) fans.push({ x: x + zufall(-0.3, 0.3), y: 0.9 + r * 0.48, f: farben[(Math.random() * farben.length) | 0], ph: Math.random() * 6.28 });
+})();
+const TRIB_X = 110, BANDE_X = 70, BANDE_Z = 7, BANDE_H = 0.85;
+const BANDE_TEXT = 'VORIX · WE CREATE GAMES · VORIX CURVE · ';
+
+function zeichneHimmelUndStadion() {
+  const g = ctx.createLinearGradient(0, 0, 0, cam.hy + 40);
+  g.addColorStop(0, '#01040a'); g.addColorStop(1, '#0a1730');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, BW, BH);
+  // Flutlicht-Masten mit Lampen-Feldern
+  for (const sx of [-1, 1]) {
+    const hoch = BH > BW, mx = sx * (hoch ? 15 : 36), mz = 30, oben = hoch ? 21 : 30;
+    linie([[mx, 0, mz], [mx, oben - 1.5, mz]], 0.5, '#0b1526');
+    const p = proj(mx, oben, mz) || { x: BW / 2 + sx * BW * 0.45, y: -40, s: 10 };
+    const r = Math.max(BW, BH) * 0.42, gl = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+    gl.addColorStop(0, 'rgba(210,235,255,.5)'); gl.addColorStop(0.1, 'rgba(150,205,255,.16)'); gl.addColorStop(1, 'rgba(0,40,90,0)');
+    ctx.fillStyle = gl; ctx.fillRect(0, 0, BW, BH);
+    flaeche([[mx - 4, oben - 1.8, mz], [mx + 4, oben - 1.8, mz], [mx + 4, oben + 1.8, mz], [mx - 4, oben + 1.8, mz]], '#0d1830');
+    ctx.fillStyle = '#eaf6ff'; ctx.shadowColor = '#bfe6ff'; ctx.shadowBlur = 10;
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) {
+      const l = proj(mx - 3.3 + i * 1.32, oben - 1.15 + j * 1.15, mz); if (!l) continue;
+      ctx.beginPath(); ctx.arc(l.x, l.y, Math.max(1.2, l.s * 0.38), 0, 6.283); ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+  }
+  // Boden hinter der Bande (dunkler Streifen vor der Tribüne)
+  ctx.fillStyle = '#0a2416'; ctx.fillRect(0, cam.hy - 1, BW, BH);
+  // Tribüne
+  const o = proj(0, TRIBUENE_H, TRIBUENE_Z), u = proj(0, 0, TRIBUENE_Z);
+  if (o && u) {
+    const tg = ctx.createLinearGradient(0, o.y, 0, u.y); tg.addColorStop(0, '#081120'); tg.addColorStop(1, '#0f1c31');
+    flaeche([[-TRIB_X, 0, TRIBUENE_Z], [TRIB_X, 0, TRIBUENE_Z], [TRIB_X, TRIBUENE_H, TRIBUENE_Z], [-TRIB_X, TRIBUENE_H, TRIBUENE_Z]], tg);
+    // Dachkante mit Lampen
+    flaeche([[-TRIB_X, TRIBUENE_H, TRIBUENE_Z], [TRIB_X, TRIBUENE_H, TRIBUENE_Z], [TRIB_X, TRIBUENE_H + 0.9, TRIBUENE_Z], [-TRIB_X, TRIBUENE_H + 0.9, TRIBUENE_Z]], '#050a14');
+    ctx.fillStyle = 'rgba(200,230,255,.85)';
+    for (let x = -TRIB_X + 2; x <= TRIB_X - 2; x += 4) { const l = proj(x, TRIBUENE_H + 0.35, TRIBUENE_Z); if (l && l.x > -4 && l.x < BW + 4) ctx.fillRect(l.x - 1.5, l.y - 1, 3, 2); }
+    // Fans
+    const hops = jubel > 0 ? Math.min(1, jubel) : 0;
+    for (const f of fans) {
+      const y = f.y + (hops ? Math.max(0, Math.sin(zeit * 11 + f.ph)) * 0.22 * hops : 0);
+      const p = proj(f.x, y, TRIBUENE_Z); if (!p || p.x < -4 || p.x > BW + 4) continue;
+      const gr = Math.max(1.3, p.s * 0.34);
+      ctx.fillStyle = f.f; ctx.globalAlpha = 0.55; ctx.fillRect(p.x - gr / 2, p.y - gr, gr, gr * 1.25);
+    }
+    ctx.globalAlpha = 1;
+    // Handy-Blitze im Publikum
+    if (Math.random() < (jubel > 0 ? 0.9 : 0.12)) blitze.push({ x: zufall(-90, 90), y: zufall(1, TRIBUENE_H - 0.5), l: 0.12 });
+    for (const b of blitze) { const p = proj(b.x, b.y, TRIBUENE_Z); if (!p) continue; ctx.fillStyle = 'rgba(255,255,255,' + (b.l / 0.12) + ')'; ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(1.5, p.s * 0.28), 0, 6.283); ctx.fill(); }
+  }
+}
+
+function zeichneBanden() {
+  const s = flaeche([[-BANDE_X, 0, BANDE_Z], [BANDE_X, 0, BANDE_Z], [BANDE_X, BANDE_H, BANDE_Z], [-BANDE_X, BANDE_H, BANDE_Z]], '#04101f');
+  if (!s) return;
+  ctx.save(); ctx.beginPath(); ctx.moveTo(s[0].x, s[0].y); for (const p of s) ctx.lineTo(p.x, p.y); ctx.closePath(); ctx.clip();
+  // Laufschrift: jeder Buchstabe sitzt an seiner Stelle auf der Bande (mit Perspektive)
+  const schritt = 0.62, n = BANDE_TEXT.length, versatz = (zeit * 2.4) % (n * schritt);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = jubel > 0 && Math.sin(zeit * 14) > 0 ? '#ffffff' : '#00aaff';
+  ctx.shadowColor = '#00aaff';
+  let i = 0, letzteGr = 0;
+  for (let x = -BANDE_X - versatz; x < BANDE_X; x += schritt, i++) {
+    const z = BANDE_TEXT[i % n]; if (z === ' ') continue;
+    const p = proj(x, BANDE_H * 0.47, BANDE_Z); if (!p || p.x < -20 || p.x > BW + 20) continue;
+    const gr = Math.max(4, Math.round(p.s * BANDE_H * 0.62));
+    if (gr !== letzteGr) { ctx.font = '900 ' + gr + 'px Orbitron, sans-serif'; ctx.shadowBlur = gr * 0.7; letzteGr = gr; }
+    ctx.fillText(z, p.x, p.y);
+  }
+  ctx.restore();
+  linie([[-BANDE_X, BANDE_H, BANDE_Z], [BANDE_X, BANDE_H, BANDE_Z]], 0.05, 'rgba(0,170,255,.7)');
+}
+
+// Linie in Kamera-Koordinaten an der Kamera abschneiden
+function abschnitt(a, b) {
+  let qa = kam(a[0], a[1], a[2]), qb = kam(b[0], b[1], b[2]);
+  if (qa.z < NAH && qb.z < NAH) return null;
+  if (qa.z < NAH) { const t = (NAH - qa.z) / (qb.z - qa.z); qa = { x: qa.x + (qb.x - qa.x) * t, y: qa.y + (qb.y - qa.y) * t, z: NAH }; }
+  if (qb.z < NAH) { const t = (NAH - qb.z) / (qa.z - qb.z); qb = { x: qb.x + (qa.x - qb.x) * t, y: qb.y + (qa.y - qb.y) * t, z: NAH }; }
+  return [projK(qa), projK(qb)];
+}
+function linie(pkte, breite, farbe) {
+  ctx.strokeStyle = farbe; ctx.lineCap = 'round';
+  for (let i = 0; i < pkte.length - 1; i++) {
+    const s = abschnitt(pkte[i], pkte[i + 1]); if (!s) continue;
+    const pa = s[0], pb = s[1];
+    ctx.lineWidth = clamp(breite * (pa.s + pb.s) / 2, 0.6, 7);
+    ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.stroke();
+  }
+}
+
+function zeichneRasen() {
+  // Gemähte Streifen quer zum Platz (Rasen geht bis zur Bande)
+  let n = 0;
+  for (let z = -64; z < BANDE_Z; z += 4, n++) flaeche([[-BANDE_X, 0, z], [BANDE_X, 0, z], [BANDE_X, 0, Math.min(z + 4, BANDE_Z)], [-BANDE_X, 0, Math.min(z + 4, BANDE_Z)]], n % 2 ? '#14592c' : '#176533');
+  const w = 'rgba(255,255,255,.82)', b = 0.11;
+  linie([[-34, 0, 0], [34, 0, 0]], b, w);
+  linie([[-20.16, 0, 0], [-20.16, 0, -16.5], [20.16, 0, -16.5], [20.16, 0, 0]], b, w);
+  linie([[-9.16, 0, 0], [-9.16, 0, -5.5], [9.16, 0, -5.5], [9.16, 0, 0]], b, w);
+  const bogen = []; for (let a = -53; a <= 53; a += 4) bogen.push([Math.sin(a * GRAD) * 9.15, 0, -11 - Math.cos(a * GRAD) * 9.15]);
+  linie(bogen.filter(p => p[2] <= -16.5), b, w);
+  const ps = proj(0, 0, -11); if (ps) { ctx.fillStyle = w; ctx.beginPath(); ctx.ellipse(ps.x, ps.y, ps.s * 0.12, ps.s * 0.05, 0, 0, 6.283); ctx.fill(); }
+  // Freistoß-Markierung (Sprühschaum) vor dem Ball und vor der Mauer
+  linie([[mauer.spieler[0].x - 0.6, 0, mauer.z - 0.4], [mauer.spieler[mauer.spieler.length - 1].x + 0.6, 0, mauer.z - 0.4]], 0.06, 'rgba(255,255,255,.55)');
+}
+
+function netzVersatz(x, y) { return netz.a > 0.005 ? netz.a * Math.exp(-((x - netz.x) ** 2 + (y - netz.y) ** 2) / 0.55) : 0; }
+function zeichneNetz() {
+  const f = 'rgba(255,255,255,.30)', b = 0.02;
+  for (let x = -PFOSTEN; x <= PFOSTEN + 0.01; x += 0.36) { const l = []; for (let y = 0; y <= 2.3; y += 0.23) l.push([x, y, NETZ_T + netzVersatz(x, y)]); linie(l, b, f); }
+  for (let y = 0; y <= 2.31; y += 0.29) { const l = []; for (let x = -PFOSTEN; x <= PFOSTEN + 0.01; x += 0.36) l.push([x, y, NETZ_T + netzVersatz(x, y)]); linie(l, b, f); }
+  for (let x = -PFOSTEN; x <= PFOSTEN + 0.01; x += 0.36) linie([[x, TOR_H, 0], [x, 2.3, NETZ_T + netzVersatz(x, 2.3)]], b, f);
+  for (const sx of [-PFOSTEN, PFOSTEN]) {
+    for (let y = 0; y <= 2.4; y += 0.3) linie([[sx, y, 0], [sx, Math.min(y, 2.3), NETZ_T]], b, f);
+    for (let z = 0.36; z < NETZ_T; z += 0.36) linie([[sx, 0, z], [sx, TOR_H - (0.14 * z / NETZ_T), z]], b, f);
+  }
+}
+function zeichneTor() {
+  const w = '#ffffff';
+  ctx.shadowColor = 'rgba(160,220,255,.9)'; ctx.shadowBlur = 8;
+  linie([[-PFOSTEN, 0, 0], [-PFOSTEN, TOR_H, 0], [PFOSTEN, TOR_H, 0], [PFOSTEN, 0, 0]], 0.12, w);
+  ctx.shadowBlur = 0;
+  if (ziel) {
+    const p = proj(ziel.x, ziel.y, 0.02); if (!p) return;
+    const r = ziel.r * p.s, puls = 1 + Math.sin(zeit * 5) * 0.05;
+    ctx.strokeStyle = 'rgba(255,211,77,.95)'; ctx.lineWidth = Math.max(1.5, p.s * 0.06);
+    ctx.shadowColor = '#ffd34d'; ctx.shadowBlur = 14;
+    ctx.beginPath(); ctx.arc(p.x, p.y, r * puls, 0, 6.283); ctx.stroke();
+    ctx.beginPath(); ctx.arc(p.x, p.y, r * 0.5 * puls, 0, 6.283); ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
+}
+
+function koerper(x, y, z, h, trikot, hose, haut) {
+  const f = proj(x, y, z), k = proj(x, y + h, z); if (!f || !k) return;
+  const s = f.s, br = 0.48 * s, hoehe = f.y - k.y;
+  const sch = proj(x, 0, z); if (sch) { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(sch.x, sch.y, br * 0.7, br * 0.16, 0, 0, 6.283); ctx.fill(); }
+  // Beine
+  ctx.fillStyle = '#0d0f14'; ctx.fillRect(f.x - br * 0.36, f.y - hoehe * 0.46, br * 0.26, hoehe * 0.46); ctx.fillRect(f.x + br * 0.1, f.y - hoehe * 0.46, br * 0.26, hoehe * 0.46);
+  ctx.fillStyle = hose; ctx.fillRect(f.x - br * 0.42, f.y - hoehe * 0.56, br * 0.84, hoehe * 0.16);
+  // Oberkörper
+  ctx.fillStyle = trikot; rund(f.x - br / 2, f.y - hoehe * 0.88, br, hoehe * 0.36, br * 0.22); ctx.fill();
+  // Hände vor dem Körper
+  ctx.fillStyle = haut; ctx.beginPath(); ctx.arc(f.x - br * 0.12, f.y - hoehe * 0.55, br * 0.11, 0, 6.283); ctx.arc(f.x + br * 0.12, f.y - hoehe * 0.55, br * 0.11, 0, 6.283); ctx.fill();
+  // Kopf
+  ctx.beginPath(); ctx.arc(f.x, f.y - hoehe * 0.94, br * 0.24, 0, 6.283); ctx.fill();
+  ctx.fillStyle = '#16110c'; ctx.beginPath(); ctx.arc(f.x, f.y - hoehe * 0.98, br * 0.22, Math.PI, 0); ctx.fill();
+}
+function rund(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+
+function zeichneMauer() {
+  const haut = ['#e0b08a', '#c68d63', '#8d5a3b', '#f1c9a5'];
+  mauer.spieler.forEach((s, i) => koerper(s.x, s.sprung, mauer.z, s.h, '#c81f35', '#ffffff', haut[i % haut.length]));
+}
+function zeichneWart() {
+  const c = proj(wart.x, wart.y, WART_Z); if (!c) return;
+  const s = c.s;
+  const sch = proj(wart.x, 0, WART_Z); if (sch) { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(sch.x, sch.y, s * 0.4, s * 0.09, 0, 0, 6.283); ctx.fill(); }
+  ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(wart.a); ctx.scale(s, s);
+  ctx.fillStyle = '#111'; ctx.fillRect(-0.17, 0.25, 0.13, 0.6); ctx.fillRect(0.04, 0.25, 0.13, 0.6);
+  ctx.fillStyle = '#1d1d1d'; ctx.fillRect(-0.2, 0.12, 0.4, 0.2);
+  ctx.fillStyle = '#c6ff1a'; rund(-0.22, -0.4, 0.44, 0.56, 0.1); ctx.fill();
+  ctx.strokeStyle = '#c6ff1a'; ctx.lineWidth = 0.11; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-0.17, -0.32); ctx.lineTo(-0.25, -0.98); ctx.moveTo(0.17, -0.32); ctx.lineTo(0.25, -0.98); ctx.stroke();
+  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(-0.26, -1.06, 0.09, 0, 6.283); ctx.arc(0.26, -1.06, 0.09, 0, 6.283); ctx.fill();
+  ctx.fillStyle = '#d9a37e'; ctx.beginPath(); ctx.arc(0, -0.55, 0.12, 0, 6.283); ctx.fill();
+  ctx.restore();
+}
+
+function zeichneBall() {
+  const sk = skin();
+  // Schatten
+  const sh = proj(ball.x, 0, ball.z);
+  if (sh) { const hoch = clamp(1 - ball.y / 6, 0.25, 1); ctx.fillStyle = 'rgba(0,0,0,' + (0.42 * hoch) + ')'; ctx.beginPath(); ctx.ellipse(sh.x, sh.y, BALL_R * sh.s * 1.25, BALL_R * sh.s * 0.45, 0, 0, 6.283); ctx.fill(); }
+  // Leuchtspur
+  if (spur.length > 1) {
+    for (let i = 1; i < spur.length; i++) {
+      const a = proj(spur[i - 1].x, spur[i - 1].y, spur[i - 1].z), b = proj(spur[i].x, spur[i].y, spur[i].z); if (!a || !b) continue;
+      const al = i / spur.length;
+      ctx.strokeStyle = 'rgba(' + sk.spur + ',' + (al * (sk.glow ? 0.75 : 0.35)) + ')'; ctx.lineWidth = Math.max(1, BALL_R * b.s * 1.4 * al); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+  }
+  const p = proj(ball.x, ball.y, ball.z); if (!p) return;
+  const r = Math.max(2.2, BALL_R * p.s);
+  if (sk.funken && flug && !flug.ergebnis && Math.random() < 0.8) partikel.push({ x: p.x, y: p.y, vx: zufall(-40, 40), vy: zufall(-40, 40), leben: 0.4, farbe: 'rgb(' + sk.funken + ')', gr: zufall(1.5, 3.5), dreh: 0, funke: true });
+  ctx.save();
+  if (sk.glow) { ctx.shadowColor = sk.glow; ctx.shadowBlur = r * 1.6; }
+  const g = ctx.createRadialGradient(p.x - r * 0.35, p.y - r * 0.4, r * 0.1, p.x, p.y, r);
+  g.addColorStop(0, sk.a); g.addColorStop(1, sk.b);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.283); ctx.fill();
+  ctx.shadowBlur = 0; ctx.clip();
+  ctx.fillStyle = sk.fleck;
+  for (let i = 0; i < 5; i++) {
+    const w = ball.dreh + i * 1.2566, fx = p.x + Math.cos(w) * r * 0.62, fy = p.y + Math.sin(w * 0.7 + i) * r * 0.5;
+    ctx.beginPath(); ctx.arc(fx, fy, r * 0.27, 0, 6.283); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function zeichneWisch() {
+  const zeig = (pkte, alpha) => {
+    if (!pkte || pkte.length < 2) return;
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(0,170,255,' + alpha + ')'; ctx.shadowColor = '#00aaff'; ctx.shadowBlur = 14; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(pkte[0].x, pkte[0].y); for (const q of pkte) ctx.lineTo(q.x, q.y); ctx.stroke();
+    ctx.restore();
+  };
+  if (wisch) zeig(wisch.pkte, 0.85);
+  if (wischRest) zeig(wischRest.pkte, wischRest.t / 0.35 * 0.85);
+}
+function zeichneAnleitung() {
+  if (S.zustand !== 'zielen' || wisch || daten.schuesse >= 3) return;
+  const b = proj(ball.x, ball.y, ball.z), g = proj(0, 1.2, 0); if (!b || !g) return;
+  const t = (zeit * 0.7) % 1, sx = b.x + 20, sy = b.y + 30, ex = b.x + (g.x - b.x) * 0.35, ey = b.y - (b.y - g.y) * 0.45;
+  ctx.save(); ctx.setLineDash([6, 8]); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(sx + 50, (sy + ey) / 2, ex, ey); ctx.stroke(); ctx.setLineDash([]);
+  const hx = (1 - t) * (1 - t) * sx + 2 * (1 - t) * t * (sx + 50) + t * t * ex, hy = (1 - t) * (1 - t) * sy + 2 * (1 - t) * t * ((sy + ey) / 2) + t * t * ey;
+  ctx.font = '34px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('👆', hx, hy + 22);
+  ctx.restore();
+}
+
+function zeichneTexteUndPartikel(dt) {
+  for (const p of partikel) {
+    p.leben -= dt; p.x += p.vx * dt; p.y += p.vy * dt; if (!p.funke) p.vy += 600 * dt; p.dreh += dt * 8;
+    ctx.globalAlpha = clamp(p.leben, 0, 1); ctx.fillStyle = p.farbe;
+    if (p.funke) { ctx.beginPath(); ctx.arc(p.x, p.y, p.gr, 0, 6.283); ctx.fill(); }
+    else { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.dreh); ctx.fillRect(-p.gr / 2, -p.gr / 4, p.gr, p.gr / 2); ctx.restore(); }
+  }
+  ctx.globalAlpha = 1;
+  partikel = partikel.filter(p => p.leben > 0);
+  let y0 = BH * 0.24;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const t of texte) {
+    t.alter += dt; if (t.alter < 0) continue;
+    const a = t.alter < 0.15 ? t.alter / 0.15 : t.alter > 1.5 ? clamp(1 - (t.alter - 1.5) / 0.4, 0, 1) : 1;
+    const sc = t.alter < 0.15 ? 1.4 - t.alter / 0.15 * 0.4 : 1;
+    let gr = Math.min(BW * 0.15, 54) * t.g * sc;
+    const zahl = /^[+0-9]/.test(t.t), schrift = g => zahl ? '700 ' + g * 1.25 + 'px Rajdhani, sans-serif' : '900 ' + g + 'px Orbitron, sans-serif';
+    ctx.font = schrift(gr);
+    const breit = ctx.measureText(t.t).width;
+    if (breit > BW * 0.9) { gr *= BW * 0.9 / breit; ctx.font = schrift(gr); }
+    ctx.globalAlpha = a;
+    ctx.shadowColor = t.farbe === '#ffffff' ? '#00aaff' : t.farbe; ctx.shadowBlur = 22; ctx.fillStyle = t.farbe;
+    ctx.fillText(t.t, BW / 2, y0); y0 += gr * 1.05;
+  }
+  ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+  texte = texte.filter(t => t.alter < 1.9);
+}
+
+function zeichnen(roh) {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  zeichneHimmelUndStadion();
+  zeichneBanden();
+  zeichneRasen();
+  // Alles mit Tiefe von hinten nach vorne
+  const mx = (mauer.spieler[0].x + mauer.spieler[mauer.spieler.length - 1].x) / 2;
+  const dinge = [
+    { z: tiefe(0, 1, NETZ_T), f: zeichneNetz }, { z: tiefe(wart.x, 1, WART_Z), f: zeichneWart }, { z: tiefe(0, 1, 0), f: zeichneTor },
+    { z: tiefe(mx, 1, mauer.z), f: zeichneMauer }, { z: tiefe(ball.x, ball.y, ball.z), f: zeichneBall },
+  ];
+  dinge.sort((a, b) => b.z - a.z).forEach(d => d.f());
+  // Abdunkeln am Rand
+  const v = ctx.createRadialGradient(BW / 2, BH * 0.45, Math.min(BW, BH) * 0.35, BW / 2, BH * 0.5, Math.max(BW, BH) * 0.8);
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.55)'); ctx.fillStyle = v; ctx.fillRect(0, 0, BW, BH);
+  if (zeitlupe < 0.85) { ctx.fillStyle = 'rgba(0,30,70,' + (0.85 - zeitlupe) * 0.35 + ')'; ctx.fillRect(0, 0, BW, BH); }
+  zeichneWisch(); zeichneAnleitung();
+  zeichneTexteUndPartikel(roh);
+}
+
+/* =====================================================================
+   Hauptschleife
+   ===================================================================== */
+let letzte = performance.now();
+function aktualisieren(roh) {
+  zeit += roh;
+  let sollZL = 1;
+  if (S.zustand === 'flug' && !flug.ergebnis && ball.vz > 0 && ball.z > -4.5 && ball.z < 0.3 && Math.abs(ball.x) < 5 && ball.y < 3.4) sollZL = S.demo ? 0.5 : 0.3;
+  zeitlupe += (sollZL - zeitlupe) * Math.min(1, roh * 12);
+  const dt = roh * zeitlupe;
+  if (S.zustand === 'flug') {
+    akku += dt;
+    while (akku >= SCHRITT && S.zustand === 'flug') {
+      flugSchritt(SCHRITT); akku -= SCHRITT;
+      if (flug.ergebnis && flug.t - flug.endT > (flug.tor ? 1.6 : 1.25)) { schussEnde(); break; }
+    }
+  } else {
+    wartSchritt(dt);
+    if (S.zustand === 'start' && S.demo) { demoUhr -= roh; if (demoUhr <= 0) demoSchuss(); }
+    if (S.zustand === 'pause-kurz') { S.uhr -= roh; if (S.uhr <= 0) { S.level++; levelBeginnen(); } }
+  }
+  // Kamera folgt dem Ball ein Stück
+  if (S.zustand === 'flug' && !flug.mauer) {
+    const vx = ball.x - start.x, vz = ball.z - start.z;
+    const sollD = clamp((vx * cam.fx + vz * cam.fz) * 0.42, 0, cam.dMax), sollL = (vx * cam.fz - vz * cam.fx) * 0.35;
+    cam.d += (sollD - cam.d) * Math.min(1, roh * 3); cam.l += (sollL - cam.l) * Math.min(1, roh * 3);
+  } else if (S.zustand !== 'flug') {
+    const ruheL = S.demo ? Math.sin(zeit * 0.25) * 1.2 : 0;
+    cam.d += (0 - cam.d) * Math.min(1, roh * 4); cam.l += (ruheL - cam.l) * Math.min(1, roh * 4);
+  }
+  kameraSetzen();
+  cam.wackeln = Math.max(0, cam.wackeln - roh * 2.2);
+  cam.sx = (Math.random() - 0.5) * cam.wackeln * 10; cam.sy = (Math.random() - 0.5) * cam.wackeln * 10;
+  netz.a *= Math.exp(-roh * 2.4);
+  jubel = Math.max(0, jubel - roh);
+  for (const b of blitze) b.l -= roh; blitze = blitze.filter(b => b.l > 0);
+  if (wischRest) { wischRest.t -= roh; if (wischRest.t <= 0) wischRest = null; }
+}
+function schleife(jetzt) {
+  const roh = Math.min(0.05, Math.max(0, (jetzt - letzte) / 1000)); letzte = jetzt;
+  if (!document.hidden && S.zustand !== 'pausiert') aktualisieren(roh);
+  zeichnen(S.zustand === 'pausiert' ? 0 : roh);
+  requestAnimationFrame(schleife);
+}
+
+/* =====================================================================
+   Eingabe
+   ===================================================================== */
+cv.addEventListener('pointerdown', e => {
+  if (S.zustand !== 'zielen') return;
+  TON.an();
+  wisch = { pkte: [{ x: e.clientX, y: e.clientY, t: performance.now() }] };
+  try { cv.setPointerCapture(e.pointerId); } catch (f) { /* egal */ }
+});
+cv.addEventListener('pointermove', e => {
+  if (!wisch) return;
+  const ev = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  for (const q of (ev.length ? ev : [e])) wisch.pkte.push({ x: q.clientX, y: q.clientY, t: performance.now() });
+  if (wisch.pkte.length > 300) wisch.pkte.splice(1, wisch.pkte.length - 300);
+});
+cv.addEventListener('pointerup', e => {
+  if (!wisch) return;
+  wisch.pkte.push({ x: e.clientX, y: e.clientY, t: performance.now() });
+  const w = wischZuSchuss(wisch.pkte);
+  wischRest = { pkte: wisch.pkte, t: 0.35 }; wisch = null;
+  if (S.zustand !== 'zielen') return;
+  if (w) schiessen(w); else hinweis('Wisch nach oben Richtung Tor!');
+});
+cv.addEventListener('pointercancel', () => { wisch = null; });
+document.addEventListener('gesturestart', e => e.preventDefault());
+
+/* =====================================================================
+   Knöpfe und Schirme
+   ===================================================================== */
+function zeigeSchirm(id) {
+  for (const s of ['start', 'hilfe', 'baelle', 'pause', 'ende']) $(s).classList.toggle('versteckt', s !== id);
+}
+function startZahlen() {
+  $('z-best').textContent = daten.best.toLocaleString('de-DE');
+  $('z-level').textContent = daten.bestLevel ? daten.bestLevel : '–';
+  $('z-quote').textContent = daten.schuesse ? Math.round(daten.tore / daten.schuesse * 100) + ' %' : '–';
+  $('b-ton').textContent = daten.ton ? '🔊 TON AN' : '🔇 TON AUS';
+}
+function baelleZeigen() {
+  $('ball-gitter').innerHTML = SKINS.map(s => {
+    const frei = daten.best >= s.ab;
+    return '<button class="ball-wahl' + (frei ? '' : ' zu') + (skin().id === s.id ? ' an' : '') + '" data-skin="' + s.id + '"><i style="background:radial-gradient(circle at 35% 30%,' + s.a + ',' + s.b + ');' + (s.glow ? 'box-shadow:0 0 16px ' + s.glow : '') + '"></i><b>' + s.name + '</b><span>' + (frei ? (skin().id === s.id ? 'gewählt' : 'frei') : '🔒 ab ' + s.ab.toLocaleString('de-DE')) + '</span></button>';
+  }).join('');
+}
+$('ball-gitter').addEventListener('click', e => {
+  const k = e.target.closest('[data-skin]'); if (!k) return;
+  const s = SKINS.find(x => x.id === k.dataset.skin);
+  if (daten.best < s.ab) { hinweis('Erst ab ' + s.ab.toLocaleString('de-DE') + ' Punkten Bestwert'); return; }
+  daten.skin = s.id; sichern(); TON.klick(); baelleZeigen();
+});
+$('b-los').addEventListener('click', spielStarten);
+$('b-nochmal').addEventListener('click', spielStarten);
+$('b-menue').addEventListener('click', () => { TON.klick(); zurStartseite(); });
+$('b-hilfe').addEventListener('click', () => { TON.an(); TON.klick(); zeigeSchirm('hilfe'); });
+$('b-baelle').addEventListener('click', () => { TON.an(); TON.klick(); baelleZeigen(); zeigeSchirm('baelle'); });
+document.querySelectorAll('[data-zurueck]').forEach(k => k.addEventListener('click', () => { TON.klick(); startZahlen(); zeigeSchirm('start'); }));
+$('b-ton').addEventListener('click', () => { daten.ton = !daten.ton; sichern(); startZahlen(); TON.an(); TON.klick(); });
+let vorPause = null;
+$('b-pause').addEventListener('click', () => { if (S.zustand === 'ende' || S.zustand === 'pausiert') return; vorPause = S.zustand; S.zustand = 'pausiert'; zeigeSchirm('pause'); });
+$('b-weiter').addEventListener('click', () => { S.zustand = vorPause || 'zielen'; zeigeSchirm(null); letzte = performance.now(); });
+$('b-aufhoeren').addEventListener('click', () => { S.zustand = vorPause || 'zielen'; spielEnde(); });
+window.addEventListener('resize', groesse);
+
+/* =====================================================================
+   Selbsttest (index.html?selbsttest)
+   ===================================================================== */
+function testFlug(x0, D, w, n) {
+  neueSituation({ D, x0, mauer: n || 3, sprung: 0, reaktion: 9, tempo: 0, fehler: 0, zielscheibe: false });
+  mauer.springt = false; wart.x = 40;
+  schiessen(w); wart.plan = null; wart.x = 40;
+  for (let i = 0; i < 2400 && !flug.ergebnis; i++) flugSchritt(SCHRITT);
+  return flug.ergebnis;
+}
+function selbsttest() {
+  const erg = [], ok = (name, bed, info) => erg.push((bed ? 'ok ' : 'FEHLER ') + name + (info !== undefined ? ' [' + info + ']' : ''));
+  S.test = true;
+  try {
+    let b = { x: 0, y: BALL_R, z: -20, vx: 0, vy: 0, vz: 0, spin: 0 };
+    schussVektor(b, 24, 0, 11 * GRAD, 0); let k = kreuzung(b, 0);
+    ok('Gerader Schuss trifft die Tormitte', k && Math.abs(k.x) < 0.01 && k.y > 0.2 && k.y < TOR_H, k ? k.x.toFixed(2) + ' / ' + k.y.toFixed(2) : 'nichts');
+    b = { x: 0, y: BALL_R, z: -20, vx: 0, vy: 0, vz: 0, spin: 0 }; schussVektor(b, 24, 0, 11 * GRAD, 1); k = kreuzung(b, 0);
+    ok('Effet +1 biegt nach rechts', k && k.x > 1, k && k.x.toFixed(2));
+    b = { x: 0, y: BALL_R, z: -20, vx: 0, vy: 0, vz: 0, spin: 0 }; schussVektor(b, 24, 0, 11 * GRAD, -1); k = kreuzung(b, 0);
+    ok('Effet -1 biegt nach links', k && k.x < -1, k && k.x.toFixed(2));
+    // Wischen
+    neueSituation({ D: 20, x0: -5, mauer: 3, sprung: 0, reaktion: 9, tempo: 0, fehler: 0, zielscheibe: false });
+    const bs = proj(ball.x, ball.y, ball.z), gm = proj(0, 1, 0);
+    const len = BH * 0.3, rx = (gm.x - bs.x), ry = (gm.y - bs.y), rl = Math.hypot(rx, ry);
+    const gerade = [{ x: bs.x, y: bs.y, t: 0 }, { x: bs.x + rx / rl * len * 0.5, y: bs.y + ry / rl * len * 0.5, t: 90 }, { x: bs.x + rx / rl * len, y: bs.y + ry / rl * len, t: 180 }];
+    let w = wischZuSchuss(gerade), phG = Math.atan2(-ball.x, -ball.z);
+    ok('Gerade zum Tor gewischt = Schuss auf die Tormitte', w && Math.abs(w.yaw - phG) < 0.01 && w.spin === 0, w && (w.yaw / GRAD).toFixed(2) + '° statt ' + (phG / GRAD).toFixed(2) + '°');
+    const bogen = gerade.map((q, i) => ({ x: q.x + (i === 1 ? 60 : 0), y: q.y, t: q.t }));
+    w = wischZuSchuss(bogen);
+    ok('Bogen nach rechts gibt Effet nach links', w && w.spin < -0.3, w && w.spin.toFixed(2));
+    ok('Nach unten wischen schießt nicht', wischZuSchuss([{ x: 100, y: 100, t: 0 }, { x: 100, y: 300, t: 150 }]) === null);
+    // Ganze Flüge mit Mauer, ohne Torwart
+    ok('Flacher Schuss knallt in die Mauer', testFlug(0, 20, { v0: 26, yaw: 0, pitch: 5 * GRAD, spin: 0 }) === 'mauer', flug.ergebnis);
+    ok('Hoher Schuss geht über die Mauer ins Tor', testFlug(0, 20, { v0: 22, yaw: 0, pitch: 18 * GRAD, spin: 0 }) === 'tor', flug.ergebnis + ' bei y ' + ball.y.toFixed(2));
+    ok('Viel zu hoch = drüber', testFlug(0, 20, { v0: 30, yaw: 0, pitch: 25 * GRAD, spin: 0 }) === 'drueber', flug.ergebnis);
+    ok('Schwacher Schuss bleibt liegen', testFlug(0, 20, { v0: 8, yaw: 0.3, pitch: 2 * GRAD, spin: 0 }) === 'kurz', flug.ergebnis);
+    // Kurve um die Mauer: von der Seite muss ein Tor mit starkem Effet möglich sein
+    let kurveTor = 0;
+    for (let i = 0; i < 400 && kurveTor < 1; i++) {
+      const sp = (Math.random() < 0.5 ? -1 : 1) * zufall(0.6, 1), zx = zufall(-3.3, 3.3);
+      const w = { v0: zufall(20, 30), yaw: 0, pitch: zufall(8, 20) * GRAD, spin: sp };
+      w.yaw = Math.atan2(zx + 6, 22) - sp * 2.4 / 22;
+      if (testFlug(-6, 22, w, 4) === 'tor') kurveTor++;
+    }
+    ok('Von der Seite geht ein Tor mit Kurve um die Mauer', kurveTor > 0);
+    // Jedes Level ist schaffbar: Es gibt Schüsse, die an der Mauer vorbei ins Tor gehen
+    let unmoeglich = 0;
+    for (let n = 1; n <= 14; n++) for (let r = 0; r < 6; r++) {
+      const L = levelDaten(n); let geht = false;
+      for (let i = 0; i < 300 && !geht; i++) {
+        const sp = zufall(-1, 1), zx = zufall(-3.3, 3.3);
+        const w = { v0: zufall(19, 32), yaw: 0, pitch: zufall(6, 24) * GRAD, spin: sp };
+        w.yaw = Math.atan2(zx - L.x0, L.D) - sp * 2.4 / L.D;
+        neueSituation(Object.assign({}, L, { reaktion: 9, tempo: 0 })); wart.x = 40; mauer.springt = true;
+        schiessen(w); wart.plan = null; wart.x = 40;
+        for (let k = 0; k < 2400 && !flug.ergebnis; k++) flugSchritt(SCHRITT);
+        geht = flug.ergebnis === 'tor';
+      }
+      if (!geht) unmoeglich++;
+    }
+    ok('Jede Freistoß-Lage ist schaffbar (auch wenn die Mauer springt)', unmoeglich === 0, unmoeglich + ' von 84 unmöglich');
+    // Torwart hält einen Schuss genau auf ihn
+    neueSituation({ D: 20, x0: 0, mauer: 3, sprung: 0, reaktion: 0.2, tempo: 5, fehler: 0, zielscheibe: false });
+    mauer.spieler.forEach(s => s.x += 20); wart.x = 0;
+    schiessen({ v0: 22, yaw: 0, pitch: 9 * GRAD, spin: 0 });
+    for (let i = 0; i < 2400 && !flug.ergebnis; i++) flugSchritt(SCHRITT);
+    ok('Torwart hält einen Schuss auf sich', flug.ergebnis === 'gehalten', flug.ergebnis);
+    // Pfosten
+    neueSituation({ D: 15, x0: PFOSTEN, mauer: 3, sprung: 0, reaktion: 9, tempo: 0, fehler: 0, zielscheibe: false });
+    mauer.spieler.forEach(s => s.x += 30); wart.x = -40;
+    ball.x = PFOSTEN + 0.02; schiessen({ v0: 24, yaw: 0, pitch: 6 * GRAD, spin: 0 }); wart.plan = null; wart.x = -40;
+    let traf = false; for (let i = 0; i < 2400 && !flug.ergebnis; i++) { flugSchritt(SCHRITT); if (flug.pfosten) traf = true; }
+    ok('Ball prallt vom Pfosten ab', traf && (flug.ergebnis === 'pfostenraus' || flug.ergebnis === 'tor'), flug.ergebnis);
+    // Kamera: Auch bei einem Freistoß ganz außen sind Ball und Tor auf dem Bildschirm
+    let aussen = 0;
+    for (const x0 of [-9, -6, 0, 6, 9]) for (const D of [18, 24, 30]) {
+      neueSituation({ D, x0, mauer: 5, sprung: 0, reaktion: 9, tempo: 0, fehler: 0, zielscheibe: false });
+      const b = proj(ball.x, ball.y, ball.z), l = proj(-PFOSTEN, TOR_H, 0), r = proj(PFOSTEN, TOR_H, 0);
+      if (!b || !l || !r || b.x < 0 || b.x > BW || b.y > BH || l.x < 0 || r.x > BW) aussen++;
+    }
+    ok('Ball und Tor sind immer im Bild', aussen === 0, aussen + ' von 15 nicht');
+    // Zeichnen
+    S.test = false; neueSituation(); zeichnen(0.016); zeichnen(0.016);
+    ok('Bild wird ohne Fehler gezeichnet', true);
+  } catch (e) { erg.push('FEHLER Ausnahme: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  S.test = false;
+  const fehler = erg.filter(z => z.startsWith('FEHLER')).length;
+  window.__pruef = erg.join(' ;; ');
+  document.title = (fehler ? 'SELBSTTEST FEHLER ' + fehler : 'SELBSTTEST OK ' + erg.length);
+  zurStartseite();
+}
+
+/* =====================================================================
+   Los geht's
+   ===================================================================== */
+groesse();
+neueSituation();
+startZahlen();
+requestAnimationFrame(t => { letzte = t; requestAnimationFrame(schleife); });
+if (location.search.includes('selbsttest')) setTimeout(selbsttest, 300);
+</script>
+</body>
+</html>
