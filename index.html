@@ -95,6 +95,9 @@ h2 { font-family: Orbitron, sans-serif; font-weight: 800; font-size: 24px; margi
 .ball-wahl b { display: block; font-size: 14px; }
 .ball-wahl span { font-size: 12px; color: #9fb3cc; font-weight: 600; }
 .neu { color: #ffd34d; font-family: Orbitron, sans-serif; font-weight: 800; font-size: 14px; letter-spacing: .08em; min-height: 18px; }
+.tag-reihe { font-size: 30px; letter-spacing: 6px; margin: 8px 0 0; line-height: 1.1; }
+.tag-reihe:empty { display: none; }
+#b-tag { border-color: rgba(255,211,77,.45); background: rgba(255,211,77,.09); }
 .gross-zahl { font-family: Rajdhani, sans-serif; font-weight: 700; font-size: 58px; line-height: 1; margin: 4px 0 2px; text-shadow: 0 0 20px rgba(0,170,255,.6); }
 </style>
 </head>
@@ -121,6 +124,7 @@ h2 { font-family: Orbitron, sans-serif; font-weight: 800; font-size: 24px; margi
       <div><b id="z-quote">–</b><span>Trefferquote</span></div>
     </div>
     <button id="b-los" class="btn haupt">▶ SPIELEN</button>
+    <button id="b-tag" class="btn">📅 TAGES-FREISTOSS</button>
     <div class="reihe">
       <button id="b-baelle" class="btn">⚽ BÄLLE</button>
       <button id="b-hilfe" class="btn">❔ SO GEHT'S</button>
@@ -140,6 +144,7 @@ h2 { font-family: Orbitron, sans-serif; font-weight: 800; font-size: 24px; margi
       <li>Die <b>Mauer</b> springt manchmal hoch. Flache Bälle bleiben an ihr hängen.</li>
       <li>Pro Level hast du <b>5 Schüsse</b>. Mit <b>3 Toren</b> kommst du weiter. Nach Level 10 geht es endlos weiter.</li>
       <li><b>Extra-Punkte:</b> Winkel, Kurve, Hammer, Pfosten rein, Zielscheibe. Tore hintereinander geben ×1,5, ×2 und ×3.</li>
+      <li><b>Tages-Freistoß:</b> Jeden Tag 5 neue Freistöße, für alle gleich. Nur ein Versuch pro Tag. Danach dein Ergebnis an Freunde schicken.</li>
     </ul>
     <button class="btn haupt" data-zurueck>VERSTANDEN</button>
   </div>
@@ -166,11 +171,12 @@ h2 { font-family: Orbitron, sans-serif; font-weight: 800; font-size: 24px; margi
   <div class="karte">
     <h2 id="e-titel">SPIEL VORBEI</h2>
     <div class="neu" id="e-neu"></div>
+    <div class="tag-reihe" id="e-reihe"></div>
     <div class="gross-zahl" id="e-punkte">0</div>
     <div class="zahlen">
-      <div><b id="e-level">1</b><span>Level</span></div>
-      <div><b id="e-tore">0</b><span>Tore</span></div>
-      <div><b id="e-best">0</b><span>Bestwert</span></div>
+      <div><b id="e-level">1</b><span id="e-l1">Level</span></div>
+      <div><b id="e-tore">0</b><span id="e-l2">Tore</span></div>
+      <div><b id="e-best">0</b><span id="e-l3">Bestwert</span></div>
     </div>
     <div class="text" id="e-frei" style="text-align:center;font-size:16px"></div>
     <button id="b-nochmal" class="btn haupt">↻ NOCHMAL</button>
@@ -200,7 +206,7 @@ const SCHUESSE = 5, NOETIG = 3;
 const SCHRITT = 1 / 240;
 
 const SPEICHER = 'vorixCurve';
-const STANDARD = { best: 0, bestLevel: 0, skin: 'klassik', ton: true, schuesse: 0, tore: 0, winkel: 0, spiele: 0 };
+const STANDARD = { best: 0, bestLevel: 0, skin: 'klassik', ton: true, schuesse: 0, tore: 0, winkel: 0, spiele: 0, tag: null, tagSerie: 0, tagLetzter: '', tagSpiele: 0, tagBest: 0 };
 let daten = laden();
 function laden() {
   try { return Object.assign({}, STANDARD, JSON.parse(localStorage.getItem(SPEICHER)) || {}); }
@@ -263,7 +269,7 @@ const TON = (() => {
 /* =====================================================================
    Spielzustand
    ===================================================================== */
-const S = { zustand: 'start', demo: true, test: false, level: 1, punkte: 0, schuss: 0, toreLevel: 0, ergebnisse: [], serie: 0, toreGesamt: 0, schuesseGesamt: 0 };
+const S = { zustand: 'start', demo: true, test: false, level: 1, punkte: 0, schuss: 0, toreLevel: 0, ergebnisse: [], serie: 0, toreGesamt: 0, schuesseGesamt: 0, modus: 'normal', tagDatum: '', tagListe: null, endeArt: 'normal' };
 let sit, start, ball, mauer, wart, ziel, flug, cam;
 let spur = [], partikel = [], texte = [], blitze = [], wisch = null, wischRest = null;
 let netz = { x: 0, y: 1, a: 0 }, jubel = 0, zeit = 0, zeitlupe = 1, akku = 0, demoUhr = 1.2, nachUhr = 0;
@@ -300,13 +306,14 @@ function mauerBauen(n, springt) {
 }
 
 function neueSituation(fest) {
-  sit = fest || levelDaten(S.level);
+  sit = fest || (S.modus === 'tag' && !S.demo && S.tagListe ? Object.assign({}, S.tagListe[Math.min(S.schuss, SCHUESSE - 1)]) : levelDaten(S.level));
   if (S.demo && !fest) { sit.x0 = zufall(-7, 7); sit.D = zufall(19, 25); sit.reaktion = 0.5; sit.tempo = 2.6; sit.fehler = 1.2; }
   start = { x: sit.x0, z: -sit.D };
   ball = { x: start.x, y: BALL_R, z: start.z, vx: 0, vy: 0, vz: 0, spin: 0, dreh: 0 };
-  mauer = mauerBauen(sit.mauer, Math.random() < sit.sprung);
+  // springtFest und zielSeite kommen vom Tages-Freistoß: Dann ist es für alle Spieler gleich.
+  mauer = mauerBauen(sit.mauer, sit.springtFest !== undefined ? sit.springtFest : Math.random() < sit.sprung);
   wart = { x: clamp(start.x * 0.13, -1, 1), y: 0.95, a: 0, plan: null, aktiv: false, t: 0, startX: 0 };
-  ziel = sit.zielscheibe ? { x: (Math.random() < 0.5 ? -1 : 1) * 2.85, y: 1.85, r: 0.5 } : null;
+  ziel = sit.zielscheibe ? { x: (sit.zielSeite || (Math.random() < 0.5 ? -1 : 1)) * 2.85, y: 1.85, r: 0.5 } : null;
   flug = null; spur = []; akku = 0;
   kameraStart();
 }
@@ -473,6 +480,8 @@ function schiessen(w) {
   mauer.t = 0;
   S.zustand = 'flug';
   if (!S.demo) { TON.schuss(w.v0); daten.schuesse++; S.schuesseGesamt++; hinweisWeg(); }
+  // Tages-Freistoß: Der Schuss zählt erst mal als verschossen. Wer mitten im Flug neu lädt, bekommt ihn nicht noch einmal.
+  if (!S.demo && !S.test && S.modus === 'tag' && daten.tag) { daten.tag.ergebnisse.push(false); sichern(); }
 }
 
 /* =====================================================================
@@ -586,6 +595,7 @@ function tor() {
   p = Math.round(p * mal);
   S.punkte += p;
   daten.tore++; S.toreGesamt++;
+  if (S.modus === 'tag' && daten.tag) { const t = daten.tag; t.ergebnisse[t.ergebnisse.length - 1] = true; t.punkte = S.punkte; t.tore = S.toreLevel + 1; sichern(); }
   text('TOR!', '#ffffff', 1.5);
   tags.forEach((t, i) => text(t, '#8fdcff', 0.75, 0.25 + i * 0.22));
   text('+' + p + (mal > 1 ? '  ×' + mal : ''), '#ffd34d', 0.9, 0.3 + tags.length * 0.22);
@@ -598,6 +608,13 @@ function schussEnde() {
   const gut = flug.ergebnis === 'tor';
   S.ergebnisse.push(gut); S.schuss++;
   if (gut) S.toreLevel++;
+  if (S.modus === 'tag') {
+    const t = daten.tag;
+    t.ergebnisse[S.schuss - 1] = gut; t.ergebnisse.length = S.schuss; t.punkte = S.punkte; t.tore = S.toreLevel;
+    if (S.schuss >= SCHUESSE) { tagFertig(); return; }
+    sichern(); neueSituation(); S.zustand = 'zielen'; hudZeigen();
+    return;
+  }
   sichern();
   if (S.toreLevel >= NOETIG) { levelGeschafft(); return; }
   if (S.schuss - S.toreLevel > SCHUESSE - NOETIG) { spielEnde(); return; }
@@ -609,7 +626,7 @@ function schussEnde() {
    ===================================================================== */
 function spielStarten() {
   TON.an(); TON.klick();
-  Object.assign(S, { demo: false, level: 1, punkte: 0, serie: 0, toreGesamt: 0, schuesseGesamt: 0 });
+  Object.assign(S, { demo: false, modus: 'normal', level: 1, punkte: 0, serie: 0, toreGesamt: 0, schuesseGesamt: 0 });
   daten.spiele++; sichern();
   zeigeSchirm(null);
   $('hud').classList.remove('versteckt'); $('b-pause').classList.remove('versteckt');
@@ -645,12 +662,103 @@ function spielEnde() {
   $('e-neu').textContent = neu ? '★ NEUER BESTWERT ★' : '';
   const frei = SKINS.filter(s => s.ab > alterBest && s.ab <= daten.best).map(s => s.name);
   $('e-frei').textContent = frei.length ? 'Neuer Ball frei: ' + frei.join(', ') + ' ⚽' : '';
+  S.endeArt = 'normal';
+  $('e-titel').textContent = 'SPIEL VORBEI'; $('e-reihe').textContent = '';
+  $('e-l1').textContent = 'Level'; $('e-l2').textContent = 'Tore'; $('e-l3').textContent = 'Bestwert';
+  $('b-nochmal').textContent = '↻ NOCHMAL';
   $('hud').classList.add('versteckt'); $('b-pause').classList.add('versteckt');
   setTimeout(() => zeigeSchirm('ende'), 900);
 }
+
+/* =====================================================================
+   Tages-Freistoß: jeden Tag dieselben 5 Freistöße für alle, einmal pro Tag.
+   Die Lagen kommen aus einem Zufall, der mit dem Datum startet (gleiches Datum = gleiche Lagen).
+   ===================================================================== */
+function datumText(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function heute() { return datumText(new Date()); }
+function gestern() { const d = new Date(); d.setDate(d.getDate() - 1); return datumText(d); }
+function datumLesbar(t) { const [j, m, d] = t.split('-'); return d + '.' + m + '.' + j; }
+function seedZufall(text) {
+  let h = 1779033703 ^ text.length;
+  for (let i = 0; i < text.length; i++) { h = Math.imul(h ^ text.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); }
+  let a = h >>> 0;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function tagSituationen(datum) {
+  const r = seedZufall('vorix-curve-tag-' + datum), liste = [];
+  for (let i = 0; i < SCHUESSE; i++) {
+    const n = 2 + i * 2;   // wird von Schuss zu Schuss schwerer, wie Level 2, 4, 6, 8 und 10
+    // Immer genau 5 Zufallszahlen pro Schuss, in fester Reihenfolge, damit alle dieselben Lagen bekommen
+    const D = clamp(18.5 + r() * 9 + i * 0.5, 18, 30);
+    const x0 = (r() * 2 - 1) * Math.min(9, 2.5 + i * 1.6);
+    const springt = r() < 0.15 + i * 0.1;
+    const zs = r() < (i === 2 || i === 4 ? 1 : 0.25);
+    const seite = r() < 0.5 ? -1 : 1;
+    liste.push({ D, x0, mauer: Math.min(5, 3 + Math.floor(i / 2)), sprung: 0, springtFest: springt,
+      reaktion: Math.max(0.18, 0.44 - n * 0.02), tempo: Math.min(5.6, 2.2 + n * 0.3), fehler: Math.max(0.22, 1.2 - n * 0.08),
+      zielscheibe: zs, zielSeite: seite });
+  }
+  return liste;
+}
+function tagStand() {
+  const d = heute();
+  if (!daten.tag || daten.tag.datum !== d) return null;
+  return daten.tag;
+}
+function tagStarten() {
+  TON.an(); TON.klick();
+  const d = heute();
+  if (!tagStand()) daten.tag = { datum: d, ergebnisse: [], punkte: 0, tore: 0, fertig: false };
+  const t = daten.tag;
+  if (t.fertig) { tagErgebnisZeigen(); return; }
+  Object.assign(S, { demo: false, modus: 'tag', tagDatum: d, tagListe: tagSituationen(d), level: 1, punkte: t.punkte, serie: 0,
+    toreGesamt: t.tore, schuesseGesamt: t.ergebnisse.length, schuss: t.ergebnisse.length, toreLevel: t.tore, ergebnisse: t.ergebnisse.slice() });
+  sichern();
+  if (S.schuss >= SCHUESSE) { tagFertig(); return; }   // z. B. neu geladen, während der letzte Ball flog
+  zeigeSchirm(null);
+  $('hud').classList.remove('versteckt'); $('b-pause').classList.remove('versteckt');
+  neueSituation(); S.zustand = 'zielen';
+  ansage('TAGES-FREISTOSS', S.schuss ? 'Weiter mit Schuss ' + (S.schuss + 1) + ' von ' + SCHUESSE : datumLesbar(d) + ' · für alle gleich');
+  TON.pfiff(); hudZeigen();
+  if (!S.schuss) setTimeout(() => { if (S.zustand === 'zielen' && S.modus === 'tag' && !S.schuss) hinweis('5 Schüsse · 1 Versuch pro Tag'); }, 1700);
+}
+function tagFertig() {
+  const t = daten.tag;
+  t.fertig = true; t.ergebnisse.length = SCHUESSE;
+  for (let i = 0; i < SCHUESSE; i++) t.ergebnisse[i] = !!t.ergebnisse[i];
+  if (daten.tagLetzter !== t.datum) {
+    daten.tagSerie = daten.tagLetzter === gestern() ? daten.tagSerie + 1 : 1;
+    daten.tagLetzter = t.datum; daten.tagSpiele++;
+  }
+  daten.tagBest = Math.max(daten.tagBest, t.tore);
+  sichern();
+  S.zustand = 'ende';
+  $('hud').classList.add('versteckt'); $('b-pause').classList.add('versteckt');
+  if (t.tore >= 4) setTimeout(() => { TON.level(); }, 400);
+  setTimeout(tagErgebnisZeigen, 900);
+}
+function tagErgebnisZeigen() {
+  const t = daten.tag;
+  S.endeArt = 'tag';
+  $('e-titel').textContent = 'TAGES-FREISTOSS';
+  $('e-neu').textContent = datumLesbar(t.datum) + (t.tore === SCHUESSE ? ' · PERFEKT!' : '');
+  $('e-reihe').textContent = t.ergebnisse.map(g => g ? '⚽' : '❌').join('');
+  $('e-punkte').textContent = t.punkte.toLocaleString('de-DE');
+  $('e-level').textContent = t.tore + '/' + SCHUESSE; $('e-l1').textContent = 'Tore';
+  $('e-tore').textContent = daten.tagSerie; $('e-l2').textContent = daten.tagSerie === 1 ? 'Tag in Folge' : 'Tage in Folge';
+  $('e-best').textContent = daten.tagBest + '/' + SCHUESSE; $('e-l3').textContent = 'Bester Tag';
+  $('e-frei').textContent = 'Morgen gibt es 5 neue Freistöße.';
+  $('b-nochmal').textContent = '▶ NORMALES SPIEL';
+  zeigeSchirm('ende');
+}
+
 /* Ergebnis teilen: am iPhone öffnet sich das normale Teilen-Menü (WhatsApp usw.), sonst wird der Text kopiert.
    Es geht nichts an einen Server, der Text enthält keinen Namen. */
 function ergebnisText() {
+  if (S.endeArt === 'tag' && daten.tag) {
+    const t = daten.tag;
+    return 'VORIX CURVE · Tages-Freistoß ' + datumLesbar(t.datum) + '\n' + t.ergebnisse.map(g => g ? '⚽' : '❌').join('') + '  ' + t.tore + '/' + SCHUESSE + ' Tore · ' + t.punkte.toLocaleString('de-DE') + ' Punkte\nSchaffst du mehr?';
+  }
   const lv = S.level > 10 ? 'Endlos-Level ' + (S.level - 10) : 'Level ' + S.level;
   return 'Ich habe ' + S.punkte.toLocaleString('de-DE') + ' Punkte in VORIX CURVE geschafft (' + lv + ', ' + S.toreGesamt + ' Tore). Schaffst du mehr? ⚽';
 }
@@ -663,7 +771,7 @@ function teilen() {
   else melden('GEHT HIER LEIDER NICHT');
 }
 function zurStartseite() {
-  S.demo = true; S.zustand = 'start';
+  S.demo = true; S.zustand = 'start'; S.modus = 'normal';
   $('hud').classList.add('versteckt'); $('b-pause').classList.add('versteckt'); hinweisWeg();
   neueSituation(); demoUhr = 1;
   startZahlen(); zeigeSchirm('start');
@@ -705,7 +813,7 @@ function hinweis(t) { const h = $('hinweis'); h.textContent = t; h.classList.rem
 function hinweisWeg() { $('hinweis').classList.add('versteckt'); }
 function ansage(gross, klein) { const a = $('ansage'); $('a-gross').textContent = gross; $('a-klein').textContent = klein || ''; a.classList.remove('versteckt', 'zeigen'); void a.offsetWidth; a.classList.add('zeigen'); }
 function hudZeigen() {
-  $('h-level').textContent = S.level > 10 ? 'ENDLOS ' + (S.level - 10) : 'LEVEL ' + S.level;
+  $('h-level').textContent = S.modus === 'tag' ? '📅 ' + datumLesbar(S.tagDatum).slice(0, 6) : S.level > 10 ? 'ENDLOS ' + (S.level - 10) : 'LEVEL ' + S.level;
   $('h-info').textContent = Math.round(sit.D) + ' m' + (ziel ? ' · 🎯' : '');
   $('h-punkte').textContent = S.punkte.toLocaleString('de-DE');
   let h = '';
@@ -1075,6 +1183,8 @@ function startZahlen() {
   $('z-level').textContent = daten.bestLevel ? daten.bestLevel : '–';
   $('z-quote').textContent = daten.schuesse ? Math.round(daten.tore / daten.schuesse * 100) + ' %' : '–';
   $('b-ton').textContent = daten.ton ? '🔊 TON AN' : '🔇 TON AUS';
+  const t = tagStand();
+  $('b-tag').textContent = !t ? '📅 TAGES-FREISTOSS' : t.fertig ? '📅 HEUTE ' + t.tore + '/' + SCHUESSE + ' ✓ · ANSEHEN' : '📅 TAGES-FREISTOSS · WEITER';
 }
 function baelleZeigen() {
   $('ball-gitter').innerHTML = SKINS.map(s => {
@@ -1092,14 +1202,21 @@ $('b-los').addEventListener('click', spielStarten);
 $('b-nochmal').addEventListener('click', spielStarten);
 $('b-menue').addEventListener('click', () => { TON.klick(); zurStartseite(); });
 $('b-teilen').addEventListener('click', teilen);
+$('b-tag').addEventListener('click', tagStarten);
 $('b-hilfe').addEventListener('click', () => { TON.an(); TON.klick(); zeigeSchirm('hilfe'); });
 $('b-baelle').addEventListener('click', () => { TON.an(); TON.klick(); baelleZeigen(); zeigeSchirm('baelle'); });
 document.querySelectorAll('[data-zurueck]').forEach(k => k.addEventListener('click', () => { TON.klick(); startZahlen(); zeigeSchirm('start'); }));
 $('b-ton').addEventListener('click', () => { daten.ton = !daten.ton; sichern(); startZahlen(); TON.an(); TON.klick(); });
 let vorPause = null;
-$('b-pause').addEventListener('click', () => { if (S.zustand === 'ende' || S.zustand === 'pausiert') return; vorPause = S.zustand; S.zustand = 'pausiert'; zeigeSchirm('pause'); });
+$('b-pause').addEventListener('click', () => {
+  if (S.zustand === 'ende' || S.zustand === 'pausiert') return;
+  vorPause = S.zustand; S.zustand = 'pausiert';
+  $('b-aufhoeren').textContent = S.modus === 'tag' ? 'SPÄTER WEITERSPIELEN' : 'SPIEL BEENDEN';
+  zeigeSchirm('pause');
+});
 $('b-weiter').addEventListener('click', () => { S.zustand = vorPause || 'zielen'; zeigeSchirm(null); letzte = performance.now(); });
-$('b-aufhoeren').addEventListener('click', () => { S.zustand = vorPause || 'zielen'; spielEnde(); });
+// Beim Tages-Freistoß bleibt der Stand gespeichert. Ein Ball, der gerade fliegt, zählt als verschossen.
+$('b-aufhoeren').addEventListener('click', () => { S.zustand = vorPause || 'zielen'; if (S.modus === 'tag') { TON.klick(); zurStartseite(); } else spielEnde(); });
 window.addEventListener('resize', groesse);
 
 /* =====================================================================
@@ -1197,6 +1314,34 @@ function selbsttest() {
       if (!b || !l || !r || b.x < 0 || b.x > BW || b.y > BH || l.x < 0 || r.x > BW) aussen++;
     }
     ok('Ball und Tor sind immer im Bild', aussen === 0, aussen + ' von 15 nicht');
+    // Tages-Freistoß: gleiches Datum = gleiche Lagen, anderes Datum = andere Lagen, jede Lage schaffbar und im Bild
+    {
+      const a = JSON.stringify(tagSituationen('2027-01-05')), b = JSON.stringify(tagSituationen('2027-01-05')), c = JSON.stringify(tagSituationen('2027-01-06'));
+      ok('Tages-Freistoß: gleicher Tag = gleiche Freistöße, nächster Tag = neue', a === b && a !== c);
+      let schwer = 0, weg = 0, anzahl = 0;
+      const d0 = new Date(2027, 0, 1);
+      for (let tg = 0; tg < 16; tg++) {
+        const d = new Date(d0); d.setDate(d.getDate() + tg * 7);
+        for (const L of tagSituationen(datumText(d))) {
+          anzahl++;
+          neueSituation(Object.assign({}, L));
+          const pb = proj(ball.x, ball.y, ball.z), pl = proj(-PFOSTEN, TOR_H, 0), pr = proj(PFOSTEN, TOR_H, 0);
+          if (!pb || !pl || !pr || pb.x < 0 || pb.x > BW || pb.y > BH || pl.x < 0 || pr.x > BW) weg++;
+          let geht = false;
+          for (let i = 0; i < 300 && !geht; i++) {
+            const sp = zufall(-1, 1), zx = zufall(-3.3, 3.3);
+            const w = { v0: zufall(19, 32), yaw: 0, pitch: zufall(6, 24) * GRAD, spin: sp };
+            w.yaw = Math.atan2(zx - L.x0, L.D) - sp * 2.4 / L.D;
+            neueSituation(Object.assign({}, L, { reaktion: 9, tempo: 0 })); wart.x = 40;
+            schiessen(w); wart.plan = null; wart.x = 40;
+            for (let k = 0; k < 2400 && !flug.ergebnis; k++) flugSchritt(SCHRITT);
+            geht = flug.ergebnis === 'tor';
+          }
+          if (!geht) schwer++;
+        }
+      }
+      ok('Tages-Freistoß: jede Lage ist schaffbar und im Bild', schwer === 0 && weg === 0, schwer + ' unmöglich, ' + weg + ' nicht im Bild, von ' + anzahl);
+    }
     // Zeichnen
     S.test = false; neueSituation(); zeichnen(0.016); zeichnen(0.016);
     ok('Bild wird ohne Fehler gezeichnet', true);
