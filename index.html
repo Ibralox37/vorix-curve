@@ -174,6 +174,7 @@ h2 { font-family: Orbitron, sans-serif; font-weight: 800; font-size: 24px; margi
     </div>
     <div class="text" id="e-frei" style="text-align:center;font-size:16px"></div>
     <button id="b-nochmal" class="btn haupt">↻ NOCHMAL</button>
+    <button id="b-teilen" class="btn">📤 ERGEBNIS TEILEN</button>
     <button id="b-menue" class="btn">STARTSEITE</button>
     <a class="mehr-vorix" href="https://ibralox37.github.io/" target="_blank" rel="noopener">🎮 Mehr VORIX-Spiele ↗</a>
   </div>
@@ -647,6 +648,20 @@ function spielEnde() {
   $('hud').classList.add('versteckt'); $('b-pause').classList.add('versteckt');
   setTimeout(() => zeigeSchirm('ende'), 900);
 }
+/* Ergebnis teilen: am iPhone öffnet sich das normale Teilen-Menü (WhatsApp usw.), sonst wird der Text kopiert.
+   Es geht nichts an einen Server, der Text enthält keinen Namen. */
+function ergebnisText() {
+  const lv = S.level > 10 ? 'Endlos-Level ' + (S.level - 10) : 'Level ' + S.level;
+  return 'Ich habe ' + S.punkte.toLocaleString('de-DE') + ' Punkte in VORIX CURVE geschafft (' + lv + ', ' + S.toreGesamt + ' Tore). Schaffst du mehr? ⚽';
+}
+function teilen() {
+  TON.klick();
+  const knopf = $('b-teilen'), text = ergebnisText(), url = 'https://ibralox37.github.io/vorix-curve/';
+  const melden = t => { knopf.textContent = t; setTimeout(() => { knopf.textContent = '📤 ERGEBNIS TEILEN'; }, 2200); };
+  if (navigator.share) { navigator.share({ title: 'VORIX CURVE', text, url }).catch(() => {}); return; }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text + ' ' + url).then(() => melden('✓ KOPIERT – JETZT EINFÜGEN'), () => melden('GEHT HIER LEIDER NICHT'));
+  else melden('GEHT HIER LEIDER NICHT');
+}
 function zurStartseite() {
   S.demo = true; S.zustand = 'start';
   $('hud').classList.add('versteckt'); $('b-pause').classList.add('versteckt'); hinweisWeg();
@@ -1076,6 +1091,7 @@ $('ball-gitter').addEventListener('click', e => {
 $('b-los').addEventListener('click', spielStarten);
 $('b-nochmal').addEventListener('click', spielStarten);
 $('b-menue').addEventListener('click', () => { TON.klick(); zurStartseite(); });
+$('b-teilen').addEventListener('click', teilen);
 $('b-hilfe').addEventListener('click', () => { TON.an(); TON.klick(); zeigeSchirm('hilfe'); });
 $('b-baelle').addEventListener('click', () => { TON.an(); TON.klick(); baelleZeigen(); zeigeSchirm('baelle'); });
 document.querySelectorAll('[data-zurueck]').forEach(k => k.addEventListener('click', () => { TON.klick(); startZahlen(); zeigeSchirm('start'); }));
