@@ -43,7 +43,8 @@
 * { box-sizing: border-box; }
 html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--dunkel); color: #fff; font-family: Rajdhani, system-ui, sans-serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-canvas { position: fixed; inset: 0; display: block; touch-action: none; }
+/* width/height sind Pflicht: Sonst zeigt ein Handy mit scharfem Bildschirm (iPhone) die Leinwand doppelt so groß an und man sieht nur ein Viertel (30.12.2026 gefunden) */
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 .versteckt { display: none !important; }
 button { font: inherit; touch-action: manipulation; cursor: pointer; }
 .schirm { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); z-index: 5; }
@@ -223,7 +224,8 @@ const TON = (() => {
   let ac = null;
   function kontext() {
     if (!daten.ton || S.test) return null;
-    try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { return null; }
+    try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); } } catch (e) { return null; }
+    /* iPhone: nach einem App-Wechsel steht der Ton auf "interrupted" statt "suspended", darum alles außer "running" wieder anschalten */
     return ac;
   }
   function rauschen(dauer, frequenz, q, laut, start, typ) {
@@ -347,6 +349,7 @@ function flaeche(pkte, farbe) {
 function groesse() {
   DPR = Math.min(2, window.devicePixelRatio || 1); BW = window.innerWidth; BH = window.innerHeight;
   cv.width = Math.round(BW * DPR); cv.height = Math.round(BH * DPR);
+  cv.style.width = BW + 'px'; cv.style.height = BH + 'px';
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   if (cam) { cam.f = brennweite(); cam.hy = horizont(); }
 }
@@ -1036,6 +1039,7 @@ cv.addEventListener('pointermove', e => {
 });
 cv.addEventListener('pointerup', e => {
   if (!wisch) return;
+  TON.an(); /* iPhone schaltet Ton nur beim Loslassen frei, nicht beim Antippen */
   wisch.pkte.push({ x: e.clientX, y: e.clientY, t: performance.now() });
   const w = wischZuSchuss(wisch.pkte);
   wischRest = { pkte: wisch.pkte, t: 0.35 }; wisch = null;
@@ -1096,6 +1100,8 @@ function selbsttest() {
   const erg = [], ok = (name, bed, info) => erg.push((bed ? 'ok ' : 'FEHLER ') + name + (info !== undefined ? ' [' + info + ']' : ''));
   S.test = true;
   try {
+    const rc = cv.getBoundingClientRect();
+    ok('Leinwand ist genau so groß wie der Bildschirm (auch bei scharfem Handy-Bildschirm)', Math.abs(rc.width - innerWidth) < 1 && Math.abs(rc.height - innerHeight) < 1, Math.round(rc.width) + '×' + Math.round(rc.height) + ' bei ' + innerWidth + '×' + innerHeight + ', Pixel-Faktor ' + (window.devicePixelRatio || 1));
     let b = { x: 0, y: BALL_R, z: -20, vx: 0, vy: 0, vz: 0, spin: 0 };
     schussVektor(b, 24, 0, 11 * GRAD, 0); let k = kreuzung(b, 0);
     ok('Gerader Schuss trifft die Tormitte', k && Math.abs(k.x) < 0.01 && k.y > 0.2 && k.y < TOR_H, k ? k.x.toFixed(2) + ' / ' + k.y.toFixed(2) : 'nichts');
