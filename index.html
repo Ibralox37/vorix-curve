@@ -335,7 +335,11 @@ function kameraSetzen() {
   // fx/fz = Blickrichtung, rechts = (fz, -fx)
   cam.x = start.x - cam.fx * KAM_ABSTAND + cam.fx * cam.d + cam.fz * cam.l;
   cam.z = start.z - cam.fz * KAM_ABSTAND + cam.fz * cam.d - cam.fx * cam.l;
+  // Fliegt die Kamera dem Ball hinterher, fährt sie hoch wie eine Fernseh-Kamera.
+  // So verdeckt die Mauer das Tor nicht, wenn der Ball reingeht (30.12.2026, vorher stand ein Spieler riesig im Bild).
+  cam.y = 1.6 + KAM_HUB * clamp(cam.d / 7, 0, 1);
 }
+const KAM_HUB = 1.4;
 // Welt -> Kamera: q.x nach rechts, q.y nach oben, q.z = Tiefe
 function kam(x, y, z) { const dx = x - cam.x, dz = z - cam.z; return { x: dx * cam.fz - dz * cam.fx, y: y - cam.y, z: dx * cam.fx + dz * cam.fz }; }
 function projK(q) { const s = cam.f / q.z; return { x: BW / 2 + q.x * s + cam.sx, y: cam.hy - q.y * s + cam.sy, s }; }
@@ -424,14 +428,17 @@ function pfostenTest(b) {
 const gauss = () => (Math.random() + Math.random() + Math.random() + Math.random() - 2) * 1.732;
 function wischZuSchuss(p) {
   if (!p || p.length < 2) return null;
-  const b = p[p.length - 1];
-  let i0 = 0; while (b.t - p[i0].t > 520 && i0 < p.length - 2) i0++;
-  const a = p[i0], dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy);
+  // Ziel und Bogen kommen aus dem GANZEN Wisch (vom Aufsetzen bis zum Loslassen), das Tempo nur aus
+  // dem letzten Stück (höchstens 520 ms). Vorher zählte bei langsamen Wischen nur das letzte Stück,
+  // dann flog der Ball viel zu tief in die Mauer (30.12.2026 gefunden).
+  const b = p[p.length - 1], a = p[0];
+  const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy);
   if (L < 35 || dy > -25) return null;
-  const T = Math.max(50, b.t - a.t);
-  const v0 = clamp(17 + (L / T) * 5.5, 18, 34);
+  let i0 = 0; while (b.t - p[i0].t > 520 && i0 < p.length - 2) i0++;
+  const s0 = p[i0], Ls = Math.hypot(b.x - s0.x, b.y - s0.y), T = Math.max(50, b.t - s0.t);
+  const v0 = clamp(17 + (Ls / T) * 5.5, 18, 34);
   let abw = 0;
-  for (let i = i0; i < p.length; i++) { const q = p[i], w = (dx * (q.y - a.y) - dy * (q.x - a.x)) / L; if (Math.abs(w) > Math.abs(abw)) abw = w; }
+  for (let i = 0; i < p.length; i++) { const q = p[i], w = (dx * (q.y - a.y) - dy * (q.x - a.x)) / L; if (Math.abs(w) > Math.abs(abw)) abw = w; }
   let c = abw / L; if (Math.abs(c) < 0.035) c = 0;
   const spin = clamp(-c * 3.4, -1, 1);
   // Ziel: das Ende des Wischs (so, als hätte er am Ball angefangen). Von der Kamera durch diesen Punkt
@@ -1256,13 +1263,13 @@ function selbsttest() {
     // Langsam und schnell zum selben Punkt (rechts oben im Tor) gewischt: Der Ball kommt beide Male dort an
     {
       const ziel = proj(2.5, 1.9, 0), lang = [];
-      for (const ms of [400, 90]) {
+      for (const ms of [1500, 900, 400, 90]) {   // auch ganz langsame Wische (1,5 s) müssen dort landen
         const dx2 = ziel.x - bs.x, dy2 = ziel.y - bs.y;
         const w2 = wischZuSchuss([{ x: bs.x, y: bs.y, t: 0 }, { x: bs.x + dx2 / 2, y: bs.y + dy2 / 2, t: ms / 2 }, { x: ziel.x, y: ziel.y, t: ms }]);
         const b2 = Object.assign({}, ball); schussVektor(b2, w2.v0, w2.yaw, w2.pitch, w2.spin); const k2 = kreuzung(b2, 0);
         lang.push(k2 ? Math.hypot(k2.x - 2.5, k2.y - 1.9) : 99);
       }
-      ok('Langsam und schnell zum selben Punkt gewischt: Ball landet dort', lang.every(d => d < 0.15), lang.map(d => d.toFixed(2) + ' m daneben').join(', '));
+      ok('Sehr langsam, langsam und schnell zum selben Punkt gewischt: Ball landet dort', lang.every(d => d < 0.15), lang.map(d => d.toFixed(2) + ' m daneben').join(', '));
     }
     // Ganze Flüge mit Mauer, ohne Torwart
     ok('Flacher Schuss knallt in die Mauer', testFlug(0, 20, { v0: 26, yaw: 0, pitch: 5 * GRAD, spin: 0 }) === 'mauer', flug.ergebnis);
