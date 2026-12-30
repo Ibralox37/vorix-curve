@@ -133,10 +133,10 @@ h2 { font-family: Orbitron, sans-serif; font-weight: 800; font-size: 24px; margi
   <div class="karte">
     <h2>SO GEHT'S</h2>
     <ul class="text">
-      <li><b>Wisch nach oben</b> Richtung Tor, um zu schießen.</li>
-      <li><b>Schnell wischen</b> = harter Schuss. <b>Lang wischen</b> = hoher Schuss.</li>
-      <li><b>Wisch einen Bogen</b>, dann bekommt der Ball Effet und fliegt eine Kurve. Bogen nach rechts = der Ball dreht am Ende nach links.</li>
-      <li>Die <b>Mauer</b> springt manchmal hoch. Der <b>Torwart</b> hechtet, so gut er kann.</li>
+      <li><b>Wisch vom Ball dahin, wo er hin soll</b>, zum Beispiel in den Winkel. Wo dein Finger aufhört, dahin fliegt der Ball.</li>
+      <li><b>Schnell wischen</b> = harter Schuss: Der Torwart hat weniger Zeit, aber der Ball streut etwas mehr.</li>
+      <li><b>Wisch einen Bogen</b>, dann bekommt der Ball Effet und fliegt eine Kurve um die Mauer. Bogen nach rechts = der Ball dreht am Ende nach links. Der Torwart fällt auf Kurven gern rein.</li>
+      <li>Die <b>Mauer</b> springt manchmal hoch. Flache Bälle bleiben an ihr hängen.</li>
       <li>Pro Level hast du <b>5 Schüsse</b>. Mit <b>3 Toren</b> kommst du weiter. Nach Level 10 geht es endlos weiter.</li>
       <li><b>Extra-Punkte:</b> Winkel, Kurve, Hammer, Pfosten rein, Zielscheibe. Tore hintereinander geben ×1,5, ×2 und ×3.</li>
     </ul>
@@ -358,7 +358,8 @@ function physik(b, dt) {
   const v = Math.hypot(b.vx, b.vy, b.vz);
   const ax = -KD * v * b.vx + KM * b.spin * v * b.vz;
   const az = -KD * v * b.vz - KM * b.spin * v * b.vx;
-  const ay = -G - KD * v * b.vy;
+  // Vorwärtsdrall (Topspin) drückt den Ball nach unten: Harte Schüsse steigen steil über die Mauer und senken sich ins Tor
+  const ay = -G - KD * v * b.vy - KM * (b.top || 0) * v * Math.hypot(b.vx, b.vz);
   b.vx += ax * dt; b.vy += ay * dt; b.vz += az * dt;
   b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
   b.spin *= 1 - 0.08 * dt;
@@ -372,6 +373,7 @@ function physik(b, dt) {
 function schussVektor(b, v0, yaw, pitch, spin) {
   const cp = Math.cos(pitch);
   b.vx = v0 * cp * Math.sin(yaw); b.vz = v0 * cp * Math.cos(yaw); b.vy = v0 * Math.sin(pitch); b.spin = spin;
+  b.top = clamp((v0 - 20) / 14, 0, 1) * 0.9;
 }
 // Wo kreuzt der Ball die Ebene z = zEbene? (ohne Mauer und Torwart)
 function kreuzung(b0, zEbene) {
@@ -405,7 +407,10 @@ function pfostenTest(b) {
 /* =====================================================================
    Schießen
    ===================================================================== */
-// Wisch-Bewegung (Bildschirm-Punkte mit Zeit) in Schuss-Werte umrechnen
+// Wisch-Bewegung (Bildschirm-Punkte mit Zeit) in Schuss-Werte umrechnen.
+// Seit 30.12.2026 (nach dem Durchrechnen): Wo der Wisch endet, dahin fliegt der Ball, egal ob schnell oder langsam.
+// Schnell = härter (Torwart hat weniger Zeit), aber etwas ungenauer. Der Bogen gibt Effet.
+const gauss = () => (Math.random() + Math.random() + Math.random() + Math.random() - 2) * 1.732;
 function wischZuSchuss(p) {
   if (!p || p.length < 2) return null;
   const b = p[p.length - 1];
@@ -413,29 +418,53 @@ function wischZuSchuss(p) {
   const a = p[i0], dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy);
   if (L < 35 || dy > -25) return null;
   const T = Math.max(50, b.t - a.t);
-  const v0 = clamp(15 + (L / T) * 6.2, 15, 34);
-  // Wisch vom Ball bis etwa zum Tor (ein Viertel des Bildschirms) = gut 15 Grad, also knapp über die Mauer
-  const pitch = clamp(6 + (L / BH) * 38, 5, 28) * GRAD;
+  const v0 = clamp(17 + (L / T) * 5.5, 18, 34);
   let abw = 0;
   for (let i = i0; i < p.length; i++) { const q = p[i], w = (dx * (q.y - a.y) - dy * (q.x - a.x)) / L; if (Math.abs(w) > Math.abs(abw)) abw = w; }
   let c = abw / L; if (Math.abs(c) < 0.035) c = 0;
   const spin = clamp(-c * 3.4, -1, 1);
-  // Richtung: Wischen zur Tormitte auf dem Bildschirm = Schuss auf die Tormitte
-  const bs = proj(ball.x, ball.y, ball.z), gm = proj(0, 1, 0), gp = proj(PFOSTEN, 1, 0);
-  if (!bs || !gm || !gp) return null;
-  const thG = Math.atan2(gm.x - bs.x, bs.y - gm.y), thP = Math.atan2(gp.x - bs.x, bs.y - gp.y);
-  const phG = Math.atan2(-ball.x, -ball.z), phP = Math.atan2(PFOSTEN - ball.x, -ball.z);
-  const k = (phP - phG) / ((thP - thG) || 1e-6);
-  let yaw = phG + (Math.atan2(dx, -dy) - thG) * k;
-  yaw -= spin * 2.4 / Math.max(10, -ball.z);   // Effet: Ball startet weiter außen und dreht zurück
-  return { v0, yaw, pitch, spin };
+  // Ziel: das Ende des Wischs (so, als hätte er am Ball angefangen). Von der Kamera durch diesen Punkt
+  // auf dem Bildschirm eine Linie bis zur Torlinie ziehen: Dort soll der Ball ankommen.
+  const bs = proj(ball.x, ball.y, ball.z); if (!bs) return null;
+  const qx = (bs.x + dx - BW / 2 - cam.sx) / cam.f, qy = -(bs.y + dy - cam.hy - cam.sy) / cam.f;
+  const rx = cam.fz * qx + cam.fx, rz = -cam.fx * qx + cam.fz;
+  if (rz <= 0.01) return null;
+  const t = -cam.z / rz;
+  let zx = cam.x + rx * t, zy = cam.y + qy * t;
+  if (!S.test) { const kraft = (v0 - 18) / 16; zx += gauss() * (0.08 + 0.3 * kraft); zy += gauss() * (0.06 + 0.2 * kraft); }
+  zx = clamp(zx, -15, 15); zy = clamp(zy, 0.12, 4.5);
+  const z = zielen(zx, zy, v0, spin);
+  return { v0, yaw: z.yaw, pitch: z.pitch, spin, zx, zy };
+}
+// Sucht Richtung und Abschusswinkel, damit der Ball (ohne Mauer und Torwart) bei (zx, zy) über die Torlinie fliegt.
+function zielen(zx, zy, v0, spin) {
+  const D = -ball.z, b = {};
+  let yaw = Math.atan2(zx - ball.x, D) - spin * 2.4 / Math.max(10, D), pitch = 12 * GRAD;
+  const flugBis = (y, pt) => { Object.assign(b, ball); schussVektor(b, v0, y, pt, spin); return kreuzung(b, 0); };
+  for (let runde = 0; runde < 5; runde++) {
+    let lo = 1 * GRAD, hi = 40 * GRAD;
+    for (let i = 0; i < 18; i++) {
+      const mitte = (lo + hi) / 2, k = flugBis(yaw, mitte);
+      if (k ? k.y < zy : mitte < 25 * GRAD) lo = mitte; else hi = mitte;
+    }
+    pitch = (lo + hi) / 2;
+    const k = flugBis(yaw, pitch); if (!k) break;
+    const fehlerX = zx - k.x; if (Math.abs(fehlerX) < 0.02) break;
+    yaw += Math.atan2(fehlerX, D);
+  }
+  return { yaw, pitch };
 }
 
 function schiessen(w) {
   schussVektor(ball, w.v0, w.yaw, w.pitch, w.spin);
   flug = { t: 0, ergebnis: null, endT: null, v0: w.v0, spin: w.spin, mauer: false, gehalten: false, pfosten: null, tor: false };
-  const vh = kreuzung(ball, WART_Z);
-  wart.plan = vh ? { x: vh.x + zufall(-1, 1) * sit.fehler, y: clamp(vh.y + zufall(-1, 1) * sit.fehler * 0.5, 0.25, 2.4) } : null;
+  // Der Torwart sieht zuerst nur die Richtung (als ob der Ball gerade fliegt). Die Kurve erkennt er erst
+  // nach und nach: Mit viel Effet hechtet er erst in die falsche Ecke.
+  const vh = kreuzung(ball, WART_Z), gerade = Object.assign({}, ball, { spin: 0 }), vg = kreuzung(gerade, WART_Z);
+  const ex = zufall(-1, 1) * sit.fehler, ey = zufall(-1, 1) * sit.fehler * 0.5;
+  wart.plan = vh ? { x: vh.x + ex, y: clamp(vh.y + ey, 0.25, 2.4) } : null;
+  wart.planGerade = vg && wart.plan ? { x: vg.x + ex, y: clamp(vg.y + ey, 0.25, 2.4) } : wart.plan;
+  wart.durchschaut = 0.2 + Math.abs(w.spin) * 0.5;
   wart.t = 0; wart.aktiv = true; wart.startX = wart.x;
   mauer.t = 0;
   S.zustand = 'flug';
@@ -453,7 +482,8 @@ function wartSchritt(dt) {
   }
   wart.t += dt;
   if (!wart.plan || wart.t < sit.reaktion) return;
-  const p = wart.plan, dx = p.x - wart.startX;
+  const g = wart.planGerade || wart.plan, ant = clamp((wart.t - sit.reaktion) / (wart.durchschaut || 0.2), 0, 1);
+  const p = { x: g.x + (wart.plan.x - g.x) * ant, y: g.y + (wart.plan.y - g.y) * ant }, dx = p.x - wart.startX;
   let zielA = 0;
   if (Math.abs(dx) > 0.55 || p.y > 1.95) zielA = clamp(Math.atan2(dx, Math.max(0.35, p.y - 0.6)), -1.45, 1.45);
   wart.a += (zielA - wart.a) * Math.min(1, dt * 9);
@@ -485,7 +515,7 @@ function flugSchritt(dt) {
     for (const s of mauer.spieler) {
       if (Math.abs(ball.x - s.x) < 0.27 + BALL_R * 0.5 && ball.y - BALL_R < s.h + s.sprung) {
         flug.mauer = true; ball.z = mauer.z - 0.02;
-        ball.vz = -Math.abs(ball.vz) * 0.25; ball.vx = (ball.x - s.x) * 3 + ball.vx * 0.3; ball.vy = Math.abs(ball.vy) * 0.2 + 1.5; ball.spin = 0;
+        ball.vz = -Math.abs(ball.vz) * 0.25; ball.vx = (ball.x - s.x) * 3 + ball.vx * 0.3; ball.vy = Math.abs(ball.vy) * 0.2 + 1.5; ball.spin = 0; ball.top = 0;
         ergebnis('mauer'); break;
       }
     }
@@ -493,7 +523,7 @@ function flugSchritt(dt) {
   // Torwart
   if (!flug.gehalten && !flug.tor && !flug.mauer && ball.vz > 0 && ball.z > WART_Z - 0.25 && ball.z < WART_Z + 0.25 && wartTrifft(ball)) {
     flug.gehalten = true;
-    ball.vz = -Math.abs(ball.vz) * 0.3; ball.vx = (ball.x - wart.x) * 1.6 + ball.vx * 0.15; ball.vy = Math.abs(ball.vy) * 0.3 + 2.2; ball.spin = 0;
+    ball.vz = -Math.abs(ball.vz) * 0.3; ball.vx = (ball.x - wart.x) * 1.6 + ball.vx * 0.15; ball.vy = Math.abs(ball.vy) * 0.3 + 2.2; ball.spin = 0; ball.top = 0;
     ergebnis('gehalten');
   }
   // Pfosten und Latte
@@ -587,7 +617,7 @@ function levelBeginnen() {
   const L = levelDaten(S.level);
   ansage(S.level > 10 ? 'ENDLOS ' + (S.level - 10) : 'LEVEL ' + S.level, 'Mauer: ' + L.mauer + ' Spieler · ' + NOETIG + ' Tore aus ' + SCHUESSE);
   TON.pfiff(); hudZeigen();
-  if (daten.schuesse < 3) setTimeout(() => { if (S.zustand === 'zielen') hinweis('Wisch nach oben Richtung Tor ⚽'); }, 1500);
+  if (daten.schuesse < 3) setTimeout(() => { if (S.zustand === 'zielen') hinweis('Wisch vom Ball dahin, wo er hin soll ⚽'); }, 1500);
 }
 function levelGeschafft() {
   S.punkte += 150 * S.level; TON.level();
@@ -886,8 +916,9 @@ function zeichneWisch() {
 }
 function zeichneAnleitung() {
   if (S.zustand !== 'zielen' || wisch || daten.schuesse >= 3) return;
-  const b = proj(ball.x, ball.y, ball.z), g = proj(0, 1.2, 0); if (!b || !g) return;
-  const t = (zeit * 0.7) % 1, sx = b.x + 20, sy = b.y + 30, ex = b.x + (g.x - b.x) * 0.35, ey = b.y - (b.y - g.y) * 0.45;
+  // Zeigt: vom Ball mit leichtem Bogen bis in den Winkel wischen
+  const b = proj(ball.x, ball.y, ball.z), g = proj(2.6, 1.9, 0); if (!b || !g) return;
+  const t = (zeit * 0.7) % 1, sx = b.x, sy = b.y, ex = g.x, ey = g.y;
   ctx.save(); ctx.setLineDash([6, 8]); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(sx + 50, (sy + ey) / 2, ex, ey); ctx.stroke(); ctx.setLineDash([]);
   const hx = (1 - t) * (1 - t) * sx + 2 * (1 - t) * t * (sx + 50) + t * t * ex, hy = (1 - t) * (1 - t) * sy + 2 * (1 - t) * t * ((sy + ey) / 2) + t * t * ey;
@@ -1083,6 +1114,17 @@ function selbsttest() {
     w = wischZuSchuss(bogen);
     ok('Bogen nach rechts gibt Effet nach links', w && w.spin < -0.3, w && w.spin.toFixed(2));
     ok('Nach unten wischen schießt nicht', wischZuSchuss([{ x: 100, y: 100, t: 0 }, { x: 100, y: 300, t: 150 }]) === null);
+    // Langsam und schnell zum selben Punkt (rechts oben im Tor) gewischt: Der Ball kommt beide Male dort an
+    {
+      const ziel = proj(2.5, 1.9, 0), lang = [];
+      for (const ms of [400, 90]) {
+        const dx2 = ziel.x - bs.x, dy2 = ziel.y - bs.y;
+        const w2 = wischZuSchuss([{ x: bs.x, y: bs.y, t: 0 }, { x: bs.x + dx2 / 2, y: bs.y + dy2 / 2, t: ms / 2 }, { x: ziel.x, y: ziel.y, t: ms }]);
+        const b2 = Object.assign({}, ball); schussVektor(b2, w2.v0, w2.yaw, w2.pitch, w2.spin); const k2 = kreuzung(b2, 0);
+        lang.push(k2 ? Math.hypot(k2.x - 2.5, k2.y - 1.9) : 99);
+      }
+      ok('Langsam und schnell zum selben Punkt gewischt: Ball landet dort', lang.every(d => d < 0.15), lang.map(d => d.toFixed(2) + ' m daneben').join(', '));
+    }
     // Ganze Flüge mit Mauer, ohne Torwart
     ok('Flacher Schuss knallt in die Mauer', testFlug(0, 20, { v0: 26, yaw: 0, pitch: 5 * GRAD, spin: 0 }) === 'mauer', flug.ergebnis);
     ok('Hoher Schuss geht über die Mauer ins Tor', testFlug(0, 20, { v0: 22, yaw: 0, pitch: 18 * GRAD, spin: 0 }) === 'tor', flug.ergebnis + ' bei y ' + ball.y.toFixed(2));
